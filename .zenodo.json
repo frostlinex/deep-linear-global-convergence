@@ -1,0 +1,42 @@
+{
+  "title": "Almost-everywhere global convergence of deep linear gradient flow with arbitrary data",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>We study Euclidean gradient flow on the factors of a deep linear network with squared loss, for arbitrary data, depth and widths. Every trajectory converges to a critical point. The initial factors whose limit is not a global minimizer form a set of Hausdorff dimension at most n &minus; 1 in the n-dimensional space of factors, so the loss converges to its global minimum from almost every start. This implies the overfitting conjecture of Chitour, Liao and Couillet and Conjecture 41(a) of Bah, Rauhut, Terstiege and Westdickenberg. The starts along which the negative curvature is o(1/t) have dimension at most n &minus; 2, and both bounds are attained. Counterexamples to Conjecture 41(b) and 41(c) are given.</p><p><strong>Verification:</strong> the main theorem and both conjectures are verified in Lean 4 without unproved assumptions. The non-oscillation theorem of Do, Jentzen and Kuckuck is used through its own Lean proof. The paper lists the parts that are not formalized. No human expert has reviewed the work.</p><p><strong>Independent work:</strong> Sebastian Senge posted a written proof of convergence from almost every start on 28 December 2026, before this record was public. The two proofs were found independently.</p><p>AI systems did most of the research and writing, as described in the paper. The record contains the paper and the Lean source.</p>",
+  "creators": [
+    {
+      "name": "Osman, Luqman"
+    }
+  ],
+  "keywords": [
+    "deep linear networks",
+    "gradient flow",
+    "saddle points",
+    "global convergence",
+    "o-minimal structures",
+    "packing dimension",
+    "Lean 4",
+    "formal verification"
+  ],
+  "language": "eng",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "version": "1.0.0",
+  "related_identifiers": [
+    {
+      "identifier": "arXiv:1811.03568",
+      "relation": "references",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "arXiv:1910.05505",
+      "relation": "references",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "arXiv:2612.33902",
+      "relation": "references",
+      "scheme": "arxiv"
+    }
+  ]
+}

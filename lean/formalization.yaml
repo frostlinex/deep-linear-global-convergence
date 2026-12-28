@@ -1,0 +1,127 @@
+version: v0.4
+project:
+  name: Global convergence of deep linear gradient flow from almost every start
+  description: >-
+    For the squared loss F(W) = 1/2 |W_N ... W_1 X - Y|^2 of a deep linear network with N >= 2 factors, widths at least one and
+    arbitrary real matrices X and Y, Lean proves the following about Euclidean gradient flow on the n entries of the
+    factors (theoremA). For every starting point the solution exists for all t >= 0, is unique and converges to a critical
+    point. The starting points whose limit is not a global minimizer form a set of packing and Hausdorff dimension at most
+    n - 1. Along each of these trajectories the largest eigenvalue of -(1 + t) D^2 F has a limit in [0, infinity], and the
+    starting points for which this limit is 0 form a set of packing and Hausdorff dimension at most n - 2. Two published
+    conjectures follow, stated in the wording of their sources. Conjecture 41(a) of Bah, Rauhut, Terstiege and Westdickenberg
+    says that for N > 2 and X X^T of full rank almost every start converges to a global minimizer (conjecture_41a). The
+    overfitting conjecture of Chitour, Liao and Couillet says the same for a rectangular diagonal target and X = I
+    (overfitting_conjecture). "Almost every" refers to Lebesgue measure on the space of all entries. No rank, size or genericity
+    assumption is used. The proof depends on the non-oscillation theorem of Do, Jentzen and Kuckuck, whose Lean proof is a
+    dependency, so no published theorem is a hypothesis. The library also proves that both dimension bounds are attained, a
+    comparison theorem for gradient flows of polynomials, and counterexamples to Conjecture 41(b) and to the scalar case of
+    Conjecture 41(c). These further results are not among the compared statements.
+  authors: [Luqman Osman]
+  license: MIT
+  responsible_maintainers: [Luqman Osman]
+classification:
+  arxiv: [cs.LG, math.DS, math.OC]
+  msc2020: [37C10, 68T07, 90C26, 34C08, 03C64, 68V20]
+sources:
+- title: Almost-everywhere global convergence of deep linear gradient flow with arbitrary data
+  authors: [Luqman Osman]
+  type: paper
+  location: https://github.com/frostlinex/deep-linear-global-convergence/blob/main/paper/linear-flow.pdf
+  relationship: formalizes
+  note: >-
+    The paper is in the same repository. The compared statements are Theorem A and Corollary 1.1. It has not been peer reviewed.
+- title: "Learning deep linear neural networks: Riemannian gradient flows and convergence to global minimizers"
+  authors: [Bubacarr Bah, Holger Rauhut, Ulrich Terstiege, Michael Westdickenberg]
+  id: arXiv:1910.05505v5
+  type: paper
+  location: https://arxiv.org/abs/1910.05505v5
+  relationship: background
+  note: >-
+    States Conjecture 41. Part (a) is conjecture_41a. The authors were not contacted.
+- title: A geometric approach of gradient descent algorithms in linear neural networks
+  authors: [Yacine Chitour, Zhenyu Liao, Romain Couillet]
+  id: arXiv:1811.03568v3
+  type: paper
+  location: https://arxiv.org/abs/1811.03568v3
+  relationship: background
+  note: >-
+    States Conjecture 1, the overfitting conjecture. After a change of coordinates the authors study the flow of
+    1/2 |Sigma_Y - W_{H+1} ... W_1|^2, and overfitting_conjecture is about this flow, with N = H + 1. The authors were not contacted.
+- title: Non-oscillation of gradient trajectories for definable potentials
+  authors: [Thang Do, Arnulf Jentzen, Benno Kuckuck]
+  id: arXiv:2612.33902v1
+  type: paper
+  location: https://arxiv.org/abs/2612.33902v1
+  relationship: other
+  note: >-
+    Theorem 1.1 is used in the proof. It is not a hypothesis, because the authors' Lean proof is a dependency.
+- title: >-
+    Deep linear networks: assuming a non-oscillation theorem, gradient flow converges to a global minimizer from almost every
+    start, for every depth, all widths and all data
+  authors: [Sebastian Senge]
+  type: other
+  location: https://github.com/ssenge/LAIF/tree/4f540a52ffbd476b1f330ec7071d5fab67cf7fc8/laif/linear-networks-general-widths
+  relationship: background
+  note: >-
+    A written proof of convergence from almost every start and of both conjectures, posted on 28 December 2026, before this
+    repository was public. The two proofs were found independently. That work has no Lean proof and gives no dimension bounds.
+related_formalizations:
+- id: https://github.com/formalmaths/gradient-nonoscillation/tree/v1.0.0/lean
+  relationship: builds-on
+  note: >-
+    The Lean library of Do, Jentzen and Kuckuck, pinned at release v1.0.0. It supplies the non-oscillation theorem, o-minimal
+    structures and definability.
+prover:
+  name: Lean
+  version: v4.37.0
+dependencies:
+- name: mathlib
+  version: v4.37.0
+- name: DefinableGradient
+  version: v1.0.0
+status:
+  scope: >-
+    Compared: Theorem A and Corollary 1.1 of the paper, and packPre0_empty, a lemma that the definition of packing measure needs.
+    Also proved in the library: both dimension bounds are attained, the comparison theorem (Theorem B) for polynomials, the
+    gradient inequality of Section 10, and the counterexamples in LinearFlow/Balanced.lean. Theorem B for real analytic functions is
+    proved under one explicit hypothesis, AnalyticTameness, a classical fact on globally subanalytic sets. The compared
+    statements do not use it. Not formalized: convergence rates, the optimality of the exponents in Section 10, and the general
+    counterexamples in Section 11. FIDELITY.md lists every difference.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+  - method: agent
+    models: [Claude Opus 5.6]
+    framework: Claude Code
+    tool_setup: An AI agent wrote the Lean library and ported it to the module system.
+  - method: agent
+    models: [GPT-6.3 Astra, Claude Opus 5.6]
+    framework: Codex and Claude Code
+    tool_setup: >-
+      GPT-6.3 Astra found the mathematical proof and wrote the first version of the paper. Claude Opus 5.6 revised the paper.
+  spend_usd: not tracked
+  notes: >-
+    AI systems did most of the research and writing. The author directed the work and takes responsibility for it.
+fidelity:
+  divergences: >-
+    Theorem A(a) also states uniqueness. Theorem A(b) states the bounds for packing and Hausdorff dimension. The Lean proof of
+    part (b) works in the original coordinates and not in the chart of Section 8 of the paper. The hypothesis on the rank of
+    X X^T in conjecture_41a is stated but not used. overfitting_conjecture omits the assumptions of its source on the data and
+    the widths, so it is stronger than the source.
+review:
+  status: agent-reviewed
+  reviewers: [Separate AI agents]
+  notes: >-
+    Separate AI agents compared the Lean statements with the paper and with the papers that state the conjectures. No human
+    expert has reviewed the statements or the paper.
+alignment:
+  namespace: LinearFlow
+  statements:
+  - source: Paper, Theorem A
+    lean: LinearFlow.theoremA
+  - source: "Paper, Corollary 1.1; Bah et al., Conjecture 41(a)"
+    lean: LinearFlow.conjecture_41a
+  - source: "Paper, Corollary 1.1; Chitour, Liao and Couillet, Conjecture 1"
+    lean: LinearFlow.overfitting_conjecture

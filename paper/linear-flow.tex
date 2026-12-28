@@ -1,0 +1,1122 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1.12in]{geometry}
+\usepackage{amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[nameinlink,capitalise,noabbrev]{cleveref}
+
+\definecolor{linkblue}{rgb}{0.05,0.15,0.45}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue,
+  bookmarksnumbered=true,
+  pdftitle={Almost-everywhere global convergence of deep linear gradient flow with arbitrary data},
+  pdfauthor={Luqman Osman}
+}
+
+\setlist[enumerate]{topsep=4pt,itemsep=3pt,leftmargin=2.2em}
+\allowdisplaybreaks[1]
+\emergencystretch=1em
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\crefname{mainthm}{Theorem}{Theorems}
+\crefname{section}{Section}{Sections}
+\crefname{subsection}{Section}{Sections}
+\crefname{equation}{}{}
+\crefname{enumi}{item}{items}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\Ran}{\mathbb R_{\mathrm{an}}}
+\newcommand{\ball}{\mathbb B}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cG}{\mathcal G}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\cK}{\mathcal K}
+\newcommand{\cL}{\mathcal L}
+\newcommand{\cM}{\mathcal M}
+\newcommand{\cN}{\mathcal N}
+\newcommand{\cO}{\mathcal O}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cY}{\mathcal Y}
+\newcommand{\T}{\mathsf T}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\pas}{\mathrm{pas}}
+\newcommand{\pl}{\mathrm{pl}}
+\newcommand{\Pii}{\widetilde\Pi}
+\newcommand{\Xt}{\widetilde X}
+\newcommand{\Wt}{\widetilde W}
+\newcommand{\db}{\bar d}
+\newcommand{\ab}{\bar a}
+\newcommand{\sperp}{\sigma^{\perp}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\bigabs}[1]{\bigl\lvert #1\bigr\rvert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\mat}[1]{\begin{bmatrix}#1\end{bmatrix}}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\newcommand{\dimB}{\overline{\dim}_{\mathrm B}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+\title[Global convergence of deep linear gradient flow]{Almost-everywhere global convergence of deep linear gradient flow with arbitrary data}
+\author{Luqman Osman}
+\date{December 28, 2026}
+\subjclass[2020]{Primary 37C10, 68T07; Secondary 03C64, 32B20, 34C08, 90C26}
+\keywords{Deep linear networks, gradient flow, saddle points, o-minimal structures, packing dimension}
+
+\begin{document}
+
+\begin{abstract}
+We study Euclidean gradient flow on the factors of a deep linear network with squared loss. The data, the depth and the widths are arbitrary, and nothing is assumed about ranks or about the multiplicity of singular values. Every trajectory converges to a critical point. We prove that the initial factors whose limit is not a global minimizer form a set of Hausdorff dimension at most $n-1$ in the $n$-dimensional space of factors, so the loss converges to its global minimum from almost every start. This implies the overfitting conjecture of Chitour, Liao and Couillet and Conjecture 41(a) of Bah, Rauhut, Terstiege and Westdickenberg for networks with three or more factors. The exceptional starts along which the negative curvature of the loss is $o(1/t)$ have dimension at most $n-2$, and both bounds are attained. We also give counterexamples to parts (b) and (c) of the same conjecture of Bah et al. The main tool is a comparison theorem for gradient flows of real analytic functions. It bounds the dimension of a set of convergent trajectories in terms of the number of negative Hessian eigenvalues of order at least $1/t$ and the number of independent equations that hold at the limit. The dimension bounds use the recent non-oscillation theorem of Do, Jentzen and Kuckuck for gradient trajectories of definable functions, which comes with a proof in Lean. The theorem on networks and the two conjectures it implies have been verified in Lean~4 without unproved assumptions.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem and the result}
+Fix a depth $N\ge2$, widths $d_0,\dots,d_N\ge1$, and real matrices $X$ and $Y$ that have $d_0$ and $d_N$ rows and the same number of columns. Set
+\begin{equation}\label{eq:loss}
+ \cW=\prod_{i=1}^N\R^{d_i\times d_{i-1}},\quad n=\dim\cW,\quad
+ \Pi(W)=W_N\cdots W_1,\quad F(W)=\tfrac12\norm{\Pi(W)X-Y}_F^2 .
+\end{equation}
+This is the squared training loss of a deep linear network with inputs $X$ and targets $Y$. Training by gradient flow means solving $\dot W=-\nabla F(W)$ from a chosen initial tuple, where the gradient is taken in the entries of the factors $W_1,\dots,W_N$ with the Euclidean inner product. As a function of the product $\Pi(W)$ the loss is convex. Splitting the product into factors destroys the convexity and creates critical points that are not global minima, and some trajectories do converge to them. The theorem below says that such trajectories start from a thin set, whatever the data.
+
+For a trajectory $W(t)$ let $\lambda(t)$ be the largest eigenvalue of $-(1+t)D^2F(W(t))$.
+
+\begin{mainthm}\label{thm:network}
+Let $N\ge2$ and $d_0,\dots,d_N\ge1$, and let $X$ and $Y$ be any real matrices of the sizes above.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item\label{it:Aa} For every initial tuple the solution of $\dot W=-\nabla F(W)$ exists for all $t\ge0$ and converges to a critical point of $F$.
+\item\label{it:Ab} The initial tuples whose limit is not a global minimizer of $F$ form a set of packing dimension at most $n-1$. For each of them $\lambda(t)$ has a limit in $[0,+\infty]$ as $t\to\infty$, and those with $\lambda(t)\to0$ form a set of packing dimension at most $n-2$.
+\end{enumerate}
+\end{mainthm}
+
+Hausdorff dimension never exceeds packing dimension, so the same bounds hold for Hausdorff dimension. In particular the initial tuples with a nonglobal limit form a Lebesgue null set, and $F(W(t))\to\min F$ for almost every $W(0)$. Both bounds are attained (\cref{sec:sharp}).
+
+If the initial factors are drawn from a distribution with a density on $\cW$, the loss converges to its global minimum with probability one. The theorem does not bound the time this takes and makes no statement about generalization. It also leaves open what happens for distributions that live on a null set of $\cW$. Balanced tuples form such a set, and for them the corresponding statements can fail (\cref{sec:balanced}).
+
+The proof of part \ref{it:Ab} uses the non-oscillation theorem of Do, Jentzen and Kuckuck \cite[Theorem~1.1]{djk}. That paper is a preprint of 21 December 2026, and it comes with a complete proof in Lean. \Cref{thm:network} and \cref{cor:conjectures} have been verified in Lean as well, together with a rebuilt copy of the proof of the cited theorem. So the verified statements rest on no unproved assumption. \Cref{sec:lean} says exactly what has been checked and what has not.
+
+\begin{corollary}\label{cor:conjectures}
+The overfitting conjecture of Chitour, Liao and Couillet \textup{\cite[Conjecture~1]{chitour}} and Conjecture~41\textup{(a)} of Bah, Rauhut, Terstiege and Westdickenberg \textup{\cite{bah}} hold.
+\end{corollary}
+\begin{proof}
+Conjecture 41(a) asserts that for $N>2$ and $XX^\T$ of full rank the flow converges to a global minimizer from almost every start. This is a special case of \cref{thm:network}. Chitour, Liao and Couillet first change coordinates in the two outer factors and then take the gradient in the new coordinates, in which the loss is $\frac12\norm{\Sigma_Y-W_N\cdots W_1}_F^2$ with a rectangular diagonal matrix $\Sigma_Y$. Their conjecture is contained in \cref{thm:network} with $X$ replaced by the identity and $Y$ by $\Sigma_Y$.
+\end{proof}
+
+A change of coordinates that is not orthogonal changes the gradient flow, so the flow of Chitour, Liao and Couillet differs from the flow of \cref{eq:loss} for their original data. \Cref{thm:network} covers both. The other two parts of Conjecture~41 are false as stated. \Cref{sec:balanced} gives counterexamples, which are balanced tuples whose product has a negative determinant. Theorem numbers in \cite{bah,chitour,razin} refer to the arXiv versions listed in the references.
+
+\subsection{Non-strict saddles}\label{sec:flat}
+When $N=2$, every critical point of $F$ that is not a global minimizer is a strict saddle, which means that its Hessian has a negative eigenvalue. The starts attracted to strict saddles form a null set, even if the saddles are not isolated. This follows from the center-stable manifold theorem. It was proved for gradient descent in \cite{leetwo,leeone} and for gradient flows in \cite[Theorem~28]{bah}. For $N\ge3$ a nonglobal critical point can have a positive semidefinite Hessian, and then the linearization at the point does not decide how many trajectories converge to it.
+
+As an example take $X=I_2$, $Y=\diag(2,1)$, $N=3$ and
+\[
+ W_1=\diag(1,0),\qquad W_2=\diag(1,0),\qquad W_3=\diag(2,0).
+\]
+The product $\diag(2,0)$ is the best approximation of $Y$ of rank one, and $W=(W_1,W_2,W_3)$ is a critical point. The second-order part of $F(W+\hat W)-F(W)$ in a perturbation $\hat W$ is
+\begin{equation}\label{eq:example}
+ \tfrac12\bigl(2(\hat W_1)_{11}+2(\hat W_2)_{11}+(\hat W_3)_{11}\bigr)^2
+ +\tfrac12\bigl(4(\hat W_1)_{12}^2+(\hat W_3)_{21}^2\bigr)-(\hat W_1)_{12}(\hat W_3)_{21}.
+\end{equation}
+This is nonnegative, so the Hessian is positive semidefinite. If the $(2,2)$ entry of each factor is raised from $0$ to a small number $\tau>0$, the loss drops from $\frac12$ to $\frac12(1-\tau^3)^2$. The point is therefore a saddle, and the first term that detects a descent direction is cubic.
+
+The critical points of $F$ have been classified to second order \cite{landscape}. The classification describes the set of non-strict saddles, but the size of the set of starts that they attract is a separate question. Achour, Hryniewicz and Westdickenberg \cite{ahw} prove that non-strict saddles are avoided under a condition on the leading homogeneous term of $F$ at the saddle: each critical point of its restriction to the unit sphere at which the value is nonnegative must have positive Morse index \cite[Definition~1.1]{ahw}. In the example the leading term is \cref{eq:example}. Its restriction to the sphere has minimum value $0$, and the condition fails at the minimum points.
+
+\subsection{Outline of the proof}
+Write $s=\log(1+t)$ and $J=-(1+t)D^2F(W(t))$. In the variable $s$ the linearization of the flow along a trajectory is $\xi'=J\xi$. If $J$ were a constant matrix, two trajectories that stay close to each other could differ only slightly in the directions where $J$ has positive eigenvalues, and the number of these directions would be a lower bound for the codimension of the set of starts. In our setting $J$ changes along the trajectory and differs from one trajectory to the next. Its eigenvalues may tend to $\pm\infty$ at unrelated rates.
+
+Three tools deal with this. The first is non-oscillation. It implies that each eigenvalue of $J$ has a limit in $[-\infty,\infty]$ and that suitably chosen eigenvectors converge (\cref{sec:comp}). The second is a choice of coordinates. We group the eigenvalues of $J$ by size and use the $i$th derivative of the trajectory in $s$, divided by a suitable number, as the coordinate for the $i$th group. In these coordinates the linearized flow is close to a block diagonal system, and each block is a constant matrix multiplied by a scalar function (\cref{sec:jets}). The third is a partition of a definable set into finitely many pieces in which any two points are joined by a path whose velocity stays close to the chord (\cref{sec:geometry}). Integrating the linearized estimate along such a path compares two actual trajectories, although the scalar functions are different for the two (\cref{sec:pairs}).
+
+The outcome is \cref{thm:compare}, a statement about gradient flows of real analytic functions. It bounds the dimension of a set of starts by $n-k_+-\ell$. Here $k_+$ is the number of eigenvalues of $J$ with a positive limit, and $\ell$ is the number of independent equations that hold at the limit point. In the network, a nonglobal limit with $k_+=0$ has a positive semidefinite Hessian. Near such a point the loss has an explicit form in which a chain of smaller matrices $Z_N,\dots,Z_1$ splits off from the factors (\cref{sec:chart}). The condition $k_+=0$ forces two products of consecutive matrices from this chain to vanish at the limit, one taken from the input end and one from the output end. They have no factor in common, and this gives $\ell=2$ (\cref{sec:finish}).
+
+\subsection{Related work}
+Chitour, Liao and Couillet \cite{chitour} proved that the trajectories are bounded and converge for data of full row rank, and they formulated the overfitting conjecture. They proved it for one hidden layer under an additional assumption on the critical values. Bah, Rauhut, Terstiege and Westdickenberg \cite{bah} proved global optimality for almost every start when $N=2$ and $X$ has full row rank. For $N\ge3$ they showed that almost every trajectory reaches a product that is optimal among matrices of its own rank, without determining that rank, and they conjectured global optimality. Nguegnang, Rauhut and Terstiege \cite{nrt} proved the corresponding results for gradient descent and stated the conjecture for $N\ge3$ again. The gradient flow equations of deep linear networks are surveyed in \cite{wendin}.
+
+\emph{Independent work.} On 28 December 2026 Senge \cite{senge} posted a written proof that almost every start converges to a global minimizer, for every depth, all widths and arbitrary data. It also uses the theorem of Do, Jentzen and Kuckuck, and it also deduces both conjectures. Earlier notes in the same collection, posted from 27 December on, treat three layers and further special cases, some of them without that theorem. We learned of this work while preparing this paper for release, after our proof and its formalization were complete. The two proofs were found independently. Both compare trajectories after rescaling their time derivatives by the sizes of the eigenvalue groups. The bounds on the dimension of the exceptional sets, their sharpness, the counterexamples in \cref{sec:balanced} and the formal verification are, to our knowledge, only in the present paper. Shmalo \cite{shmalo,shmalotwo} proved almost sure convergence for three factors of size two with restricted targets and studied degenerate saddles of the related homogeneous cost. Agrawal \cite{agrawal} gives examples in which training from small initial factors stops twice at the same rank.
+
+Kurdyka, Mostowski and Parusi\'nski \cite{kmp} proved Thom's gradient conjecture, which states that a gradient trajectory of a real analytic function has a tangent at its limit point. They also discuss the finiteness conjecture, according to which such a trajectory meets a subanalytic set in finitely many time intervals. Do, Jentzen and Kuckuck \cite{djk} prove this finiteness for trajectories of definable $C^1$ functions, and Ding \cite{ding} proves a version for convergent trajectories of real analytic functions. An earlier use of non-oscillation close to ours is due to Grandjean \cite{grandjean}: along a non-oscillating trajectory the normalized Hessian has a limit, and the limit direction of the trajectory is an eigenvector of it. We use the limits of all eigenvalues and eigenvectors of $(1+t)D^2F$, and of their derivatives in $s$.
+
+The partition mentioned in the outline refines the decomposition of definable sets into Lipschitz cells, which is due to Kurdyka and Parusi\'nski \cite{kp}. We use the version in Valette's text \cite{valette}. \Cref{sec:rates} gives gradient inequalities with explicit exponents near every critical point of $F$. Near global minima with zero loss such exponents were found by Elhishi, Roux and d'Aspremont \cite{erda}. Josz and Ouyang \cite{josz} compute exponents for several matrix factorization problems by rules for compositions and symmetries.
+
+\subsection{Conventions}\label{sec:notation}
+We write $\abs{\,\cdot\,}$ for the Euclidean norm of a vector, $\norm{\,\cdot\,}$ for the operator norm of a matrix, $\norm{\,\cdot\,}_F$ for the Frobenius norm and $\ip AB=\tr(A^\T B)$. Inequalities between symmetric matrices are meant in the sense of quadratic forms. In \cref{sec:comp,sec:geometry,sec:jets,sec:pairs,sec:packing} the letter $F$ denotes an arbitrary real analytic function, and in the other sections it denotes the loss \cref{eq:loss}. A dot over a function is a derivative in $t$, and a prime on a function is a derivative in $s=\log(1+t)$. The letters $c$ and $C$ stand for positive constants that may change from line to line, with $c$ small and $C$ large. A star marks a limit along a trajectory, as in $x_*$, $R_*$ and $A_i^*$. A hat marks a variation of a matrix, as in $\hat V$. The symbol $\Delta$ is used only for the difference of two trajectories at the same time. The letter $\tau$ is an auxiliary real parameter, for instance on a path or in a perturbation. \Cref{tab:symbols} lists the symbols that keep one meaning over several sections.
+
+\begin{table}[t]
+\caption{Symbols used in more than one section.}\label{tab:symbols}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.27\textwidth}p{0.67\textwidth}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\emph{Comparison theorem, \cref{sec:comp,sec:geometry,sec:jets,sec:pairs,sec:packing}}}\\
+$q=1+t$, $s=\log q$ & clock and logarithmic time\\
+$f=-q\nabla F$, $J=-qD^2F$ & velocity in $s$ and its derivative in $x$; $\lambda_1\ge\dots\ge\lambda_n$ are the eigenvalues of $J$\\
+$k_+$, $k_0$, $\cN$ & number of $\lambda_i$ with limit in $(0,\infty]$, number with limit $0$, neutral subspace\\
+$h$, $\ell$, $\Xi$ & endpoint functions, their number, constant matrix close to $Dh$\\
+$\beta$, $C_1$ & decay rate and constant in \cref{prop:decay}\\
+$m$, $a_i$, $\Lambda_i$, $A_i^*$, $A_i$ & number of unbounded blocks, scale of block $i$ ($a_0=1$), diagonal block of $J$, limit of $\Lambda_i/a_i$, rational approximation of $A_i^*$\\
+$R$, $R_*$, $U$, $U_i$ & eigenframe of $J$, its limit, constant approximation of $R_*$, column blocks of $U$\\
+$\mu_i$, $\alpha_i$, $y_i$, $w_i$ & common divisors, their products, coordinates \cref{eq:coordinates}\\
+$\ab_i$ & average of $a_i$ along a path between two states\\
+$P_i^\pm$, $P^0$, $P^>$, $P^h$ & projections in block $i$ and in block $0$; $p$ and $v_i$ are the sizes compared in the cone \cref{eq:cone}\\
+$\gamma,\rho,\nu,\delta_h,\kappa,g,\varepsilon,B,\eta,\delta,\omega$ & parameters, chosen in the order of \cref{sec:order}\\
+$s_0$, $s_1$, $T$, $\varsigma_0$, $\varsigma_1$ & entry time, horizon, $s_1-s_0$, mesh sizes $e^{-(\beta-\gamma)T}$ and $e^{-\beta T}$\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Network, \cref{sec:classification,sec:chart,sec:finish,sec:rates}}}\\
+$\Xt$, $\Wt_1$, $\Pii$, $M$ & reduced input, first factor, product and target \cref{eq:reduced}\\
+$r$, $r_X$, $r_M$, $r_{\max}$ & ranks of $\Pii$ at a critical point, of $X$ and of $M$; largest rank of $\Pii$\\
+$S,\sigma_i$; $S_\perp,\sperp_j$; $M_\perp$ & fitted singular values; missed singular values; missed block of $M$ \cref{eq:blocks}\\
+$\db_i$, $Z_i$, $Q$, $\varphi$, $z$, $\psi$ & reduced widths, residual factors, $Q=Z_N\cdots Z_1$, active coordinates, chart point, chart map\\
+$H,H_0$; $V,V_0$ & blocks of $Z_1$ and of $Z_N$ \cref{eq:split}\\
+$\Theta$, $\Theta_j$, $\cP_j$, $\cS_j$ & interior products, prefixes and suffixes of the residual chain\\
+$\cK$ & Hessian of the loss in the chart\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The comparison theorem}\label{sec:comp}
+
+Let $F$ be real analytic on an open set $\cO\subset\R^n$. We consider solutions of
+\begin{equation}\label{eq:flow}
+ \dot x=-\nabla F(x)
+\end{equation}
+that exist for all $t\ge0$ and converge to a point $x_*\in\cO$. Put $q=1+t$ and $s=\log q$. We also regard $x$ as a function of $s$. With
+\begin{equation}\label{eq:J}
+ f(q,x)=-q\nabla F(x),\qquad J(q,x)=D_xf(q,x)=-qD^2F(x),
+\end{equation}
+the flow becomes $x'=f(q,x)$, and its linearization along a solution is $\xi'=J\xi$. Let $\lambda_1\ge\dots\ge\lambda_n$ be the eigenvalues of the symmetric matrix $J$.
+
+\subsection{Non-oscillation and limits}\label{sec:nonosc}
+Definable means definable with real parameters in the o-minimal structure $\Ran$, whose definable sets are the globally subanalytic sets \cite{dries}. If $\ball$ is an open ball with closure in $\cO$, then $\ball$ is covered by finitely many closed boxes such that $F$ is given by a convergent power series on a neighborhood of each box. So $F$ and its derivatives are definable on $\ball$.
+
+The number $u=1/q$ satisfies $\dot u=-u^2$. Hence $(x,u)$ is a trajectory of the gradient of $-F(x)-u^3/3$, taken with the positive sign. The theorem of Do, Jentzen and Kuckuck \cite[Theorem~1.1]{djk} states that a trajectory of the gradient of a definable $C^1$ function on an open set meets each definable subset of that set in a finite union of time intervals. The trajectory itself need not be definable.
+
+\begin{proposition}\label{prop:limits}
+Let $\ball$ be an open ball with closure in $\cO$, let $x$ be a solution of \cref{eq:flow} with $x(t)\in\ball$ for all large $t$, and let $\cD\subset(0,\infty)\times\ball$ be definable.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item\label{it:la} Either $(q,x)\in\cD$ for all large $t$, or $(q,x)\notin\cD$ for all large $t$.
+\item\label{it:lb} Suppose $(q,x)\in\cD$ for all large $t$, and let $\Upsilon\colon\cD\to\R$ be definable. Then $\Upsilon(q,x)$ has a limit in $[-\infty,\infty]$ as $t\to\infty$.
+\item\label{it:lc} In \ref{it:lb}, let $j$ be a positive integer. For large $s$ the function $s\mapsto\Upsilon(q,x)$ is $j$ times differentiable, and each of these derivatives has a limit in $[-\infty,\infty]$. If $\Upsilon(q,x)$ has a finite limit, then the derivatives tend to $0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For \ref{it:la} apply the cited theorem to the function $-F(x)-u^3/3$ on $\ball\times\R$ and to the set of all $(x,u)$ with $u>0$ and $(1/u,x)\in\cD$. The times at which $(x,u)$ lies in this set form a finite union of intervals. Such a union contains all large $t$ or no large $t$.
+
+If the lower and upper limits in \ref{it:lb} were different, the condition $\Upsilon<\Upsilon_0$ with a real number $\Upsilon_0$ strictly between them would hold at some arbitrarily late times and fail at others. This contradicts \ref{it:la}.
+
+For \ref{it:lc} partition $\cD$ into finitely many definable $C^j$ cells on which $\Upsilon$ is $C^j$ \cite{dries}. By \ref{it:la} the curve $(q,x)$ stays in one of these cells from some time on. Its velocity with respect to $s$ is $(q,f(q,x))$, which is then tangent to the cell. Hence $\dd\Upsilon/\dd s$ is the value at $(q,x)$ of the function obtained by projecting $(q,f)$ orthogonally to the tangent space of the cell and applying the differential of $\Upsilon$ on the cell. This function is definable and of class $C^{j-1}$. By \ref{it:lb} it has a limit along the curve, and iteration gives the first claim. If $\Upsilon$ has a finite limit, its derivative cannot have a nonzero limit, finite or infinite, because $\Upsilon$ would then be unbounded. So the derivative tends to $0$, and the higher derivatives follow in turn.
+\end{proof}
+
+The theorem of Do, Jentzen and Kuckuck enters this paper only through part \ref{it:la}. Ding's theorem \cite[Theorem~1.2]{ding}, applied at the limit point $(x_*,0)$ of $(x,u)$, would also yield \ref{it:la} for convergent trajectories. Parts \ref{it:la} and \ref{it:lb} have been checked in Lean (\cref{sec:lean}).
+
+The entries of $J$ are definable functions of $(q,x)$, and so are its ordered eigenvalues. By \cref{prop:limits} each $\lambda_i$ has a limit in $[-\infty,\infty]$. By definable choice there is an orthogonal matrix that depends definably on $(q,x)$ and whose columns are eigenvectors of $J$ for $\lambda_1,\dots,\lambda_n$. Its entries are bounded, so it converges along the trajectory. Let $k_+$ be the number of indices $i$ with $\lim\lambda_i\in(0,\infty]$, and let $k_0$ be the number with $\lim\lambda_i=0$. The span of the eigenvectors that belong to the $k_0$ eigenvalues with limit $0$ converges to a subspace $\cN\subset\R^n$ of dimension $k_0$. We call $\cN$ the \emph{neutral subspace} of the trajectory. It does not depend on the choice of eigenvectors, since these eigenvalues are eventually separated from the others.
+
+\subsection{Decay}
+\begin{proposition}\label{prop:decay}
+Let $x$ be a solution of \cref{eq:flow} that converges to $x_*\in\cO$. Then $\nabla F(x_*)=0$ and $q\abs{\nabla F(x)}\to0$, and there are a rational number $\beta>0$ and a constant $C_1$ such that for all large $s$
+\begin{equation}\label{eq:terminal}
+ \abs{x(s)-x_*}\le C_1e^{-\beta s},\qquad \abs{x^{(i)}(s)}\le C_1e^{-\beta s}\quad(1\le i\le n).
+\end{equation}
+\end{proposition}
+\begin{proof}
+The velocity $\dot x$ tends to $-\nabla F(x_*)$ and $x$ converges, so $\nabla F(x_*)=0$. By the \L ojasiewicz gradient inequality \cite{loja} there are $c>0$ and $\theta\in(\frac12,1)$ with $\abs{\nabla F}\ge c\,\abs{F-F(x_*)}^\theta$ near $x_*$. Put $E(t)=F(x(t))-F(x_*)\ge0$. If $E$ vanishes at some time, the trajectory is stationary and all claims are clear. Otherwise
+\[
+ -\frac{\dd}{\dd t}E^{1-\theta}=(1-\theta)E^{-\theta}\abs{\nabla F}^2\ge c(1-\theta)\abs{\dot x},\qquad
+ -\dot E=\abs{\nabla F}^2\ge c^2E^{2\theta}.
+\]
+By the first inequality the length of the trajectory after time $t$ is at most $CE(t)^{1-\theta}$. By the second, $E(t)=O(q^{-1/(2\theta-1)})$. Hence $\abs{x-x_*}=O(q^{-(1-\theta)/(2\theta-1)})$.
+
+By \cref{prop:limits}\ref{it:lb} the function $q\abs{\nabla F(x)}$ has a limit in $[0,\infty]$. If the limit were positive, $\int\abs{\nabla F(x)}\,\dd t$ would diverge, but it is the length of the trajectory. So the limit is $0$.
+
+Let $\beta$ be a positive rational number smaller than $(1-\theta)/(2\theta-1)$. The components of $\Upsilon=q^\beta(x-x_*)$ are definable functions of $(q,x)$ that tend to $0$ along the trajectory. By \cref{prop:limits}\ref{it:lc} their derivatives in $s$ up to order $n$ tend to $0$ as well. Since $x-x_*=e^{-\beta s}\Upsilon$, Leibniz's rule gives \cref{eq:terminal}.
+\end{proof}
+
+If the gradient inequality holds with one exponent, it holds near $x_*$ with every larger one, so the assumption $\theta>\frac12$ is harmless. The limit point $x_*$ enters the function $\Upsilon$ in the last step only as a parameter for this one trajectory. It plays no role when two trajectories are compared.
+
+\subsection{Statement}
+\begin{mainthm}\label{thm:compare}
+Let $F$ be real analytic on an open set $\cO\subset\R^n$. Let $\cH$ be a countable family of real-valued $C^1$ functions, each defined on an open subset of $\cO$, and let $k,\ell\ge0$ be integers. Assume the non-oscillation theorem of Do, Jentzen and Kuckuck \textup{\cite[Theorem~1.1]{djk}} \textup{(arXiv:2612.33902, 21 December 2026)}. Consider the solutions of $\dot x=-\nabla F(x)$ that converge to a point $x_*\in\cO$ and satisfy the following two conditions.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Exactly $k$ of the ordered eigenvalues of $-(1+t)D^2F(x(t))$ have a limit in $(0,+\infty]$, so $k_+=k$.
+\item There are $h_1,\dots,h_\ell\in\cH$ that vanish at $x_*$ and whose differentials at $x_*$ are linearly independent on the neutral subspace $\cN$.
+\end{enumerate}
+The set of initial points $x(0)$ of these solutions has packing dimension at most $n-k-\ell$. Its Hausdorff dimension satisfies the same bound.
+\end{mainthm}
+
+The limit points of the solutions in the theorem may form a continuum, and the bound holds for all of them together. Countability is required only of the family $\cH$. The functions in $\cH$ need not be definable.
+
+If $D^2F(x_*)$ has $k$ negative eigenvalues, then at least $k$ eigenvalues of $J$ tend to $+\infty$, and the theorem gives codimension at least $k$ for the starts attracted to such points. Negative curvature that disappears at the limit also counts, as long as it does not decay faster than $1/t$. The next example shows this, and it shows that the bound is attained.
+
+\begin{example}\label{ex:rates}
+On $\R^4$ let $F(x)=\frac16x_3^6-\frac12x_1^2x_3^2-\frac12x_2^2x_3^4$. The $x_3$-axis is invariant under the flow, and on it $x_3(t)=x_3(0)(1+4x_3(0)^4t)^{-1/4}$. If $x_3(0)\ne0$, the eigenvalues of $J$ in the coordinate directions are $qx_3^2$, $qx_3^4$, $-5qx_3^4$ and $0$. Their limits are $+\infty$, $\frac14$, $-\frac54$ and $0$. So $k_+=2$, although $D^2F$ vanishes at the limit point $0$. The neutral subspace is the $x_4$-axis. With $\cH=\{x_4\}$ and $\ell=1$ the theorem gives dimension at most $4-2-1=1$, and the $x_3$-axis without the origin consists of such starts.
+\end{example}
+
+\Cref{sec:geometry,sec:jets,sec:pairs,sec:packing} prove \cref{thm:compare}.
+
+\section{Two lemmas on definable families}\label{sec:geometry}
+
+We will compare two trajectories by integrating a differential estimate along a path between them. The integrand carries weights that vary along the path, so a bound on the length of the path is not enough. The velocity has to stay close to the chord at almost every time.
+
+\begin{lemma}\label{lem:path}
+Let $\mathfrak P$ be a Euclidean space, let $\cD\subset\mathfrak P\times\R^j$ be definable, and let $\delta>0$. There is a finite partition of $\cD$ into definable pieces with the following property. If $x_0$ and $x_1$ lie in the fiber of the same piece over the same point of $\mathfrak P$, there is a Lipschitz path $\pi\colon[0,1]\to\R^j$ in this fiber with $\pi(0)=x_0$, $\pi(1)=x_1$ and
+\begin{equation}\label{eq:path}
+ \abs{\pi'(\tau)-(x_1-x_0)}\le\delta\,\abs{x_1-x_0}\qquad\text{for almost every }\tau\in[0,1].
+\end{equation}
+\end{lemma}
+
+In this section only, $\pi'$ denotes $\dd\pi/\dd\tau$. Multiplying \cref{eq:path} by a nonnegative integrable weight and integrating shows that the weighted integral of $\pi'$ differs from the weighted chord by at most $\delta\abs{x_1-x_0}$ times the integral of the weight. This holds for every weight, with the same path.
+
+\begin{proof}
+We use induction on $j$. For $j\le1$ take a cell decomposition in which the parameters in $\mathfrak P$ come first. The fibers of its cells are points and intervals, and straight segments suffice.
+
+Let $j\ge2$. By the theorem on Lipschitz cells \cite[Definition~3.1.16 and Theorem~3.1.18]{valette} there is a finite definable partition of $\cD$ such that, after a linear isometry of $\R^j$ that is fixed on each piece, every fiber of a piece is a Lipschitz cell. Thus the fiber is the graph of a function over a base in $\R^{j-1}$, or it is the band between two such functions, where the lower one may be $-\infty$ and the upper one $+\infty$. The finite functions have a common Lipschitz constant $L$. Linear isometries do not affect \cref{eq:path}. Refining the bases by a $C^1$ cell decomposition with the parameters first, we may assume that each base fiber is a $C^1$ submanifold on which the finite boundary functions are $C^1$. Let $\nabla b$ be the tangential gradient of a finite boundary function $b$. It is a vector in $\R^{j-1}$ of length at most $L$ and depends definably on the point.
+
+Choose $\delta_1,\delta_2\in(0,1)$ with
+\[
+ \delta_3=L\delta_1+\delta_2(1+\delta_1),\qquad \delta_1+4\delta_3\le\delta .
+\]
+Partition the bases further into finitely many definable parts on each of which every $\nabla b$ stays within $\delta_2$ of a fixed vector $\mathbf e_b$ with $\abs{\mathbf e_b}\le L$. Then apply the induction hypothesis with tolerance $\delta_1$ to each part. The pieces of $\cD$ are the parts of graphs and bands over the resulting pieces of the bases.
+
+Write points of $\R^j$ as $x=(\bar x,\check x)$ with $\bar x\in\R^{j-1}$ and $\check x\in\R$. Let $x_0$ and $x_1$ lie in one fiber of one piece, and put $\bar x_{01}=\bar x_1-\bar x_0$. If $\bar x_{01}=0$, a vertical segment suffices. Otherwise let $\bar\pi$ be the path in the base given by the induction hypothesis. For a finite boundary function $b$ the chain rule on the base manifold gives, for almost every $\tau$,
+\[
+ \bigabs{(b\circ\bar\pi)'-\ip{\mathbf e_b}{\bar x_{01}}}\le\abs{\nabla b-\mathbf e_b}\,\abs{\bar\pi'}+\abs{\mathbf e_b}\,\abs{\bar\pi'-\bar x_{01}}
+ \le\delta_2(1+\delta_1)\abs{\bar x_{01}}+L\delta_1\abs{\bar x_{01}}=\delta_3\abs{\bar x_{01}}.
+\]
+Integrating over $[0,1]$ and subtracting, we obtain
+\begin{equation}\label{eq:boundary}
+ \bigabs{(b\circ\bar\pi)'-\bigl(b(\bar x_1)-b(\bar x_0)\bigr)}\le2\delta_3\abs{\bar x_{01}}\qquad\text{almost everywhere.}
+\end{equation}
+In the case of a graph the path $\pi=(\bar\pi,b\circ\bar\pi)$ satisfies \cref{eq:path}.
+
+In the case of a band let $b_1<b_2$ be the boundary functions. Since $\bar\pi$ has compact image, there is a number $c>0$ such that $b_1+c<b_2-c$ along $\bar\pi$ and $x_0$, $x_1$ lie between the shifted boundaries $b_1+c$ and $b_2-c$. An infinite boundary is not shifted. Let $\check\pi(\tau)$ be the point of the interval $[b_1(\bar\pi(\tau))+c,\,b_2(\bar\pi(\tau))-c]$ closest to $\check x_0+\tau(\check x_1-\check x_0)$. This is a Lipschitz function, and $\pi=(\bar\pi,\check\pi)$ is a path in the band from $x_0$ to $x_1$.
+
+Suppose the lower boundary is active somewhere, so that the function
+\[
+ b_1(\bar\pi(\tau))+c-\check x_0-\tau(\check x_1-\check x_0)
+\]
+is positive at some $\tau$. It is nonpositive at $\tau=0$ and at $\tau=1$. By \cref{eq:boundary} its derivative differs from the difference of its endpoint values by at most $2\delta_3\abs{\bar x_{01}}$. This difference is at most $2\delta_3\abs{\bar x_{01}}$ in absolute value, since otherwise the function would be monotone and could not be positive in between. So its derivative is at most $4\delta_3\abs{\bar x_{01}}$ in absolute value almost everywhere. Where the lower boundary is active, $\check\pi'$ therefore differs from $\check x_1-\check x_0$ by at most $4\delta_3\abs{\bar x_{01}}$. The upper boundary is treated in the same way. Where neither boundary is active, $\check\pi'=\check x_1-\check x_0$. Two Lipschitz functions that agree on a measurable set have the same derivative at almost every point of the set, so the estimate also holds at contact points. In total \cref{eq:path} follows from $\delta_1+4\delta_3\le\delta$.
+\end{proof}
+
+\begin{lemma}\label{lem:boxes}
+Let a definable family of colorings of $(1,2)^m$ with finitely many colors be given. There is a finite list of open boxes in $(1,2)^m$ with rational endpoints such that for every coloring in the family some box in the list has a single color.
+\end{lemma}
+\begin{proof}
+Let $m=1$. By o-minimality the number of connected components of the color classes is bounded over the family. Hence one can divide $(1,2)$ into so many open intervals of equal rational length that, for every coloring, one of them contains no boundary point of a color class. This interval has a single color. For $m>1$ apply the case $m=1$ to the lines parallel to the last coordinate axis. Color a point of $(1,2)^{m-1}$ by the first interval that has a single color on the line over it, together with that color. This is again a definable family of colorings with finitely many colors. Apply induction to it and multiply the resulting boxes by the intervals. For $m=0$ the statement concerns one point.
+\end{proof}
+
+\section{Successive derivatives as coordinates}\label{sec:jets}
+
+Fix one solution $x$ of \cref{eq:flow} that converges to $x_*\in\cO$.
+
+\subsection{Spectral blocks}\label{sec:blocks}
+Block $0$ consists of the eigenvalues of $J$ that have a finite limit. The other eigenvalues tend to $+\infty$ or $-\infty$. By \cref{prop:limits} the quotient of the moduli of any two of these has a limit in $[0,\infty]$. We put two of them into the same block if this limit is positive and finite, and we number the blocks $1,\dots,m$ by increasing size. Set $a_0=1$, and for $i\ge1$ let $a_i$ be the modulus of one chosen eigenvalue in block $i$. Then
+\begin{equation}\label{eq:scales}
+ 1=a_0\ll a_1\ll\dots\ll a_m ,
+\end{equation}
+where $\ll$ means that the quotient of the left by the right side tends to $0$. A block with $i\ge1$ may contain eigenvalues of both signs. Block $0$ may be empty, and then statements about it are void. In all cases $m\le n$.
+
+Reordering the columns of the eigenframe, we obtain an orthogonal matrix $R$ that depends definably on $(q,x)$ and satisfies
+\begin{equation}\label{eq:groups}
+ J=R\diag(\Lambda_0,\dots,\Lambda_m)R^\T,\qquad \Lambda_i/a_i\longrightarrow A_i^*\quad(0\le i\le m)
+\end{equation}
+with diagonal matrices $\Lambda_i$ and $A_i^*$ of size $n_i$. For $i\ge1$ the matrix $A_i^*$ is invertible. The kernel of $A_0^*$ has dimension $k_0$, and $A_0^*,\dots,A_m^*$ have $k_+$ positive eigenvalues in total. Let $R_*$ be the limit of $R$ and let $R_{*,0}$ be the block of its first $n_0$ columns. Then $\cN=R_{*,0}(\ker A_0^*)$.
+
+Let a number of derivatives be fixed. Then, as $s\to\infty$,
+\begin{equation}\label{eq:slow}
+ R^{(j)}\to0\quad(j\ge1),\qquad \Lambda_i^{(j)}=O(a_i)\quad(j\ge0),\qquad (\log a_i)'\to\chi_i^*\in[0,1].
+\end{equation}
+The first statement is \cref{prop:limits}\ref{it:lc}. By the proof of that statement, $a_i'/a_i$ is again given by a definable function of $(q,x)$ along the trajectory, so it has a limit. The limit lies in $[0,1]$ because $1\le a_i\le Cq=Ce^s$ for large $s$. By \cref{prop:limits}\ref{it:lc} the derivatives of $a_i'/a_i$ tend to $0$, and differentiating $a_i'=a_i\cdot(a_i'/a_i)$ gives $a_i^{(j)}=O(a_i)$. The bound for $\Lambda_i=a_i\cdot(\Lambda_i/a_i)$ follows because $\Lambda_i/a_i$ converges. Different blocks may have the same $\chi_i^*$. The quotient $a_{i+1}/a_i$ may tend to infinity more slowly than any power of $q$.
+
+\subsection{The differential estimate}
+Put $f_0(q,x)=x$ and $f_{j+1}=(q\partial_q+f\cdot\nabla_x)f_j$. Then $f_1=f$, and $x^{(j)}(s)=f_j(q,x(s))$ along every solution. The functions $f_j$ are analytic in $(q,x)$ and definable for $x$ in a ball with closure in $\cO$.
+
+At a state $(q,x)$ consider numbers $\mu=(\mu_1,\dots,\mu_m)$ with
+\begin{equation}\label{eq:divisors}
+ a_{i-1}(q,x)\le\mu_i\le2a_{i-1}(q,x)\quad(1\le i\le m),\qquad \alpha_0=1,\quad \alpha_i=\mu_1\cdots\mu_i .
+\end{equation}
+Let $U$ be a constant orthogonal matrix with column blocks $U_0,\dots,U_m$ of sizes $n_0,\dots,n_m$. Define
+\begin{equation}\label{eq:coordinates}
+ y_i=U_i^\T f_i/\alpha_i,\qquad w_i=U_i^\T f_{i+1}/\alpha_i\qquad(0\le i\le m)
+\end{equation}
+and $y=(y_0,\dots,y_m)\in\R^n$. For $\xi\in\R^n$ let $y[\xi]$ and $w_i[\xi]$ be the derivatives of $y$ and $w_i$ at $x$ in the direction $\xi$ with $q$ and $\mu$ held fixed.
+
+\begin{lemma}\label{lem:differential}
+For every $\eta>0$ there are a neighborhood of $R_*$ in the orthogonal group and a time after which the following holds for all $U$ in this neighborhood, for all $\mu$ that satisfy \cref{eq:divisors} at $x=x(s)$, and for all $\xi\in\R^n$:
+\begin{equation}\label{eq:differential}
+ \abs{\xi-U_0y_0[\xi]}\le\eta\,\abs{y[\xi]},\qquad
+ \abs{w_i[\xi]-a_iA_i^*y_i[\xi]}\le\eta\,a_i\,\abs{y[\xi]}\quad(0\le i\le m).
+\end{equation}
+In particular the linear map $\xi\mapsto y[\xi]$ is invertible.
+\end{lemma}
+\begin{proof}
+Fix the time and the vector $\xi\ne0$. Let $\xi(s)$ be the solution of $\xi'=J\xi$ along the trajectory that takes the value $\xi$ at this time. Differentiating the identity $x^{(j)}(s)=f_j(q,x(s))$ with respect to the initial state gives $D_xf_j\,\xi(s)=\xi^{(j)}(s)$. So the derivative of $f_j$ in the direction $\xi$ is $\xi^{(j)}$.
+
+Let $\zeta=R^\T\xi$, with blocks $\zeta_0,\dots,\zeta_m$, and let $\Omega=-R^\T R'$. Then
+\[
+ \zeta'=(\diag(\Lambda_0,\dots,\Lambda_m)+\Omega)\zeta ,
+\]
+and $\Omega$ and the derivatives of $\Omega$ that occur below tend to $0$ by \cref{eq:slow}. Put $\zeta_{j,i}=\zeta_i^{(j)}/\alpha_j$ for $0\le i,j\le m$, where the numbers $\alpha_j$ belong to the fixed time and are not differentiated. By homogeneity we may assume $\max_{i,j}\abs{\zeta_{j,i}}=1$. Below, $o(1)$ is uniform in $\xi$ and $\mu$.
+
+For large $s$ we have $\mu_i\ge1$, so $\alpha_{j'}/\alpha_j\le1$ for $j'\le j$. Leibniz's rule gives for $0\le j\le m$
+\begin{equation}\label{eq:variation}
+ \frac{\zeta_i^{(j+1)}}{\alpha_j}=\Lambda_i\zeta_{j,i}+\sum_{j'<j}\binom{j}{j'}\Lambda_i^{(j-j')}\,\frac{\alpha_{j'}}{\alpha_j}\,\zeta_{j',i}+o(1).
+\end{equation}
+We claim that
+\begin{equation}\label{eq:triangle}
+ \zeta_{j,i}=o(1)\quad(j<i),\qquad \abs{\zeta_{j,i}}\le C\,\abs{\zeta_{i,i}}+o(1)\quad(j>i).
+\end{equation}
+Let $j<i$. The left side of \cref{eq:variation} is $\mu_{j+1}\zeta_{j+1,i}$, whose norm is at most $2a_j=o(a_i)$. Divide by $a_i$. Since $\Lambda_i^{(j-j')}=O(a_i)$ and the limit $A_i^*$ of $\Lambda_i/a_i$ is invertible, induction on $j=0,\dots,i-1$ gives the first claim. Let $j>i$. Use \cref{eq:variation} with $j-1$ in place of $j$ and divide by $\mu_j\ge a_{j-1}$. For large $s$ this is at least $a_i$, so $\abs{\zeta_{j,i}}\le C\max_{j'<j}\abs{\zeta_{j',i}}+o(1)$. The entries with $j'<i$ are $o(1)$ by the first claim, and induction on $j=i+1,\dots,m$ gives the second claim. The signs of the eigenvalues play no role in this argument.
+
+By \cref{eq:triangle} and the normalization, $\max_i\abs{\zeta_{i,i}}\ge c$ for large $s$. For $j=i$, \cref{eq:variation} and \cref{eq:triangle} give
+\begin{equation}\label{eq:diagonal}
+ \frac{\zeta_i^{(i+1)}}{a_i\alpha_i}=A_i^*\zeta_{i,i}+o(1).
+\end{equation}
+
+Now return to $\xi=R\zeta$. Let $\zeta_{j,\bullet}$ be the vector with blocks $\zeta_{j,0},\dots,\zeta_{j,m}$. Since the derivatives of $R$ tend to $0$, Leibniz's rule gives $\xi^{(j)}/\alpha_j=R\zeta_{j,\bullet}+o(1)$ for $j\le m$. It also gives
+\[
+ \frac{\xi^{(i+1)}}{a_i\alpha_i}=R\,\frac{\zeta^{(i+1)}}{a_i\alpha_i}+o(1)\qquad(0\le i\le m).
+\]
+The vector multiplied by $R$ on the right is bounded. For $i<m$ it equals $(\mu_{i+1}/a_i)\zeta_{i+1,\bullet}$ with $\mu_{i+1}\le2a_i$. For $i=m$ this follows from \cref{eq:variation} with $j=m$ in all blocks. Since $U_i^\T R$ is the projection to block $i$ up to an error $O(\norm{U-R_*})+o(1)$, we obtain
+\[
+ y_i[\xi]=\zeta_{i,i}+O(\norm{U-R_*})+o(1),\qquad
+ w_i[\xi]/a_i=A_i^*\zeta_{i,i}+O(\norm{U-R_*})+o(1),
+\]
+where the second formula uses \cref{eq:diagonal}. The first claim in \cref{eq:triangle} with $j=0$ gives $\xi=U_0\zeta_{0,0}+O(\norm{U-R_*})+o(1)$. If $U$ is close to $R_*$ and $s$ is large, then $\abs{y[\xi]}\ge c/2$, and \cref{eq:differential} follows. The map $\xi\mapsto y[\xi]$ is injective by the first estimate if $\eta<1$, and it is a map between spaces of the same dimension.
+\end{proof}
+
+If diagonal matrices $A_i$ are close enough to $A_i^*$, then \cref{eq:differential} also holds with $A_i$ in place of $A_i^*$, after a small increase of $\eta$.
+
+\section{Comparing two trajectories}\label{sec:pairs}
+
+\subsection{The order of the choices}\label{sec:order}
+Several parameters enter the proof of \cref{thm:compare}, and each has to be small or large compared with quantities fixed before it. We list them in the order in which they are chosen. The numbers $k_+$ and $\ell$ are given, and $C_n=\sqrt{2(n+1)}$. For a linear map onto $\R^\ell$ the least singular value is the smallest of its $\ell$ singular values.
+
+Consider a solution as in \cref{thm:compare}. We choose the following items one after the other. Each is taken from a countable set. It may depend on the solution and on earlier items.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.6em]
+\item\label{st:pattern} \emph{Pattern.} The numbers $k_0$ and $m$, the block of each ordered eigenvalue of $J$, and for $i\ge1$ the index of the eigenvalue whose modulus is $a_i$.
+\item\label{st:rate} \emph{Rate.} A rational $\beta>0$ and an integer $C_1$ as in \cref{prop:decay}.
+\item\label{st:accuracy} \emph{Accuracy.} Rational numbers $\gamma\in(0,\beta)$ and $\rho>0$.
+\item\label{st:endpoint} \emph{Endpoint.} If $\ell\ge1$, functions $h_1,\dots,h_\ell\in\cH$ as in \cref{thm:compare}, written as one map $h=(h_1,\dots,h_\ell)$, and a rational $\nu>0$ such that the least singular value of $Dh(x_*)\colon\cN\to\R^\ell$ exceeds $2\nu$. Then a rational $\delta_h>0$ with $16C_n\delta_h\le\nu$, a rational $\ell\times n$ matrix $\Xi$ with $\norm{\Xi-Dh(x_*)}\le\frac12\delta_h$, and an open ball $\ball$ with rational center and radius that contains $x_*$. The closure of $\ball$ lies in $\cO$ and in the domain of $h$, and $\norm{Dh-\Xi}\le\delta_h$ on $\ball$. Finally the opening of the cone in \cref{eq:cone}, a rational $\kappa\in(0,\frac14]$ with $8\kappa\norm\Xi\le\nu$. If $\ell=0$, only a ball $\ball\ni x_*$ with closure in $\cO$ is chosen, and $\kappa=\frac14$.
+\item\label{st:gap} \emph{Gap.} A rational $g\in(0,1)$ such that every nonzero eigenvalue of $A_0^*,\dots,A_m^*$ has modulus between $2g$ and $1/(2g)$. Then the error allowed in \cref{eq:pair}, a rational $\varepsilon>0$ with $C_n\varepsilon\le\min(\gamma,\frac13g\kappa)$.
+\item\label{st:region} \emph{Region and paths.} Rational numbers $B\ge1$ and $\eta,\delta\in(0,\frac1{10}]$ with
+\[
+ \frac{3n}{B}\le\frac\varepsilon2,\qquad \eta(1+3\delta)+\frac{3\delta}{g}\le\frac\varepsilon2,\qquad 16C_n\eta\norm\Xi\le\nu\quad\text{if }\ell\ge1 .
+\]
+\item\label{st:frame} \emph{Frame.} A matrix $U$ from a fixed countable dense subset of the orthogonal group, and rational diagonal matrices $A_0,\dots,A_m$. The matrix $A_i$ has zero entries on the diagonal exactly where $A_i^*$ has, and its other diagonal entries have the signs of those of $A_i^*$ and modulus between $g$ and $1/g$. The choice is so close to $R_*$ and $A_i^*$ that for all large $s$ and all $\mu$ as in \cref{eq:divisors} the estimate \cref{eq:differential} holds with $A_i$ in place of $A_i^*$. If $\ell\ge1$, the least singular value of $\Xi U_0\colon\ker A_0\to\R^\ell$ is at least $\nu$.
+\item\label{st:piece} \emph{Piece and box.} For given items \ref{st:pattern} and \ref{st:endpoint}--\ref{st:frame} we fix once and for all a finite partition and a finite list of boxes as described in \cref{sec:same,sec:coding}. From these we choose the piece and the box $\cI$ that belong to the solution.
+\item\label{st:slopes} \emph{Slopes.} The box $\cI$ determines a number $\vartheta>0$, see \cref{eq:width}. We choose a rational $\omega\in(0,1]$ with $4m\omega\log5\le\rho\vartheta$, and rational numbers $\chi_0,\dots,\chi_{m-1}\in[0,1]$ with $\abs{\chi_i-\chi_i^*}\le\frac12\omega$.
+\item\label{st:entry} \emph{Entry time.} An integer $s_0\ge0$ such that the following hold for all $s\ge s_0$. The point $x(s)$ lies in $\ball$ and satisfies \cref{eq:terminal}. We have $a_i\ge B$ for $i\ge1$ and $\abs{(\log a_i)'-\chi_i}\le\omega$ for $i<m$. The estimate \cref{eq:differential} holds with $A_i$ in place of $A_i^*$ for all $\mu$ as in \cref{eq:divisors}. The box $\cI$ has the color of the chosen piece in the coloring of \cref{sec:coding}.
+\end{enumerate}
+
+The estimate in \ref{st:frame} can be achieved by \cref{lem:differential}, and the condition on $\Xi U_0$ can be met because $R_{*,0}$ maps $\ker A_0^*=\ker A_0$ isometrically onto $\cN$ and $\norm{\Xi-Dh(x_*)}$ is small compared with $\nu$. The partition in \ref{st:piece} is fixed before $\omega$, and $\omega$ is fixed before $s_0$, so no item refers to a later one. Two solutions belong to the same \emph{class} if all items agree. There are countably many classes. We also fix, as a further countable choice, a compact subset of $\cO$ that contains the solution for $0\le t\le e^{s_0}-1$. It is needed only for the Lipschitz constant of the backward flow in \cref{sec:packing}. In \cref{sec:packing} the numbers $\gamma$ and $\rho$ will tend to $0$ while $\beta$ is fixed. For each new pair $(\gamma,\rho)$ the later items are chosen again.
+
+From now on the constants $C$ depend only on the class.
+
+\subsection{Two states with the same divisors}\label{sec:same}
+Fix the items \ref{st:pattern}--\ref{st:frame}. Let $a_i(q,x)$ be the modulus of the eigenvalue of $J(q,x)$ with the index recorded in \ref{st:pattern}, and $a_0=1$. These are continuous definable functions. Let $\cG$ be the set of all $(q,\mu,x)$ with $x\in\ball$ that satisfy \cref{eq:divisors}, the bounds $a_i(q,x)\ge B$ for $1\le i\le m$, and \cref{eq:differential} with $A_i$ in place of $A_i^*$ for all $\xi\in\R^n$. This set is definable. Apply \cref{lem:path} with tolerance $\delta$ to the set of all points
+\[
+ \bigl((q,\mu),(x,y(q,\mu,x))\bigr),\qquad (q,\mu,x)\in\cG,
+\]
+where $(q,\mu)$ is the parameter and $(x,y)\in\R^{2n}$ is the fiber variable. This gives the finite partition in \ref{st:piece}. We regard its pieces as subsets of $\cG$.
+
+\begin{lemma}\label{lem:pair}
+Let $(q,\mu,x)$ and $(q,\mu,x^\sharp)$ lie in the same piece, and let $\Delta$ denote differences between the second and the first state. Then
+\begin{equation}\label{eq:inverse}
+ \abs{\Delta x-U_0\Delta y_0}\le2\eta\,\abs{\Delta y},\qquad \abs{\Delta x}\le2\,\abs{\Delta y},
+\end{equation}
+and there are numbers $\ab_0=1$ and $\ab_1,\dots,\ab_m\ge B$ with
+\begin{equation}\label{eq:w}
+ \abs{\Delta w_i-\ab_iA_i\Delta y_i}\le\tfrac12\varepsilon\,\ab_i\,\abs{\Delta y}\qquad(0\le i\le m).
+\end{equation}
+\end{lemma}
+\begin{proof}
+\Cref{lem:path} gives a path $\tau\mapsto(x(\tau),y(\tau))$ from the first state to the second. It stays in the piece, so $y(\tau)=y(q,\mu,x(\tau))$ and \cref{eq:differential} holds at $x(\tau)$ with $A_i$ in place of $A_i^*$. Both $\abs{\partial_\tau x-\Delta x}$ and $\abs{\partial_\tau y-\Delta y}$ are at most $\delta(\abs{\Delta x}+\abs{\Delta y})$ for almost every $\tau$. By the chain rule $\partial_\tau y=y[\partial_\tau x]$ and $\partial_\tau w_i=w_i[\partial_\tau x]$ almost everywhere. Integrating the first estimate in \cref{eq:differential} gives
+\[
+ \abs{\Delta x-U_0\Delta y_0}\le\eta\int_0^1\abs{\partial_\tau y}\,\dd\tau\le\eta\bigl(\abs{\Delta y}+\delta(\abs{\Delta x}+\abs{\Delta y})\bigr).
+\]
+Since $\eta,\delta\le\frac1{10}$, this implies first $\abs{\Delta x}\le2\abs{\Delta y}$ and then the first part of \cref{eq:inverse}.
+
+Let $\ab_i=\int_0^1a_i(q,x(\tau))\,\dd\tau$. Then $\ab_0=1$, and $\ab_i\ge B$ for $i\ge1$. We have
+\[
+ \Delta w_i-\ab_iA_i\Delta y_i=\int_0^1\bigl(\partial_\tau w_i-a_iA_i\,\partial_\tau y_i\bigr)\dd\tau+A_i\int_0^1a_i\,(\partial_\tau y_i-\Delta y_i)\,\dd\tau .
+\]
+By \cref{eq:differential} and $\abs{\partial_\tau y}\le(1+3\delta)\abs{\Delta y}$ the first integral is at most $\eta(1+3\delta)\ab_i\abs{\Delta y}$. The second term is at most $3\delta\norm{A_i}\ab_i\abs{\Delta y}$, and $\norm{A_i}\le1/g$. By \ref{st:region} the sum is at most $\frac12\varepsilon\ab_i\abs{\Delta y}$.
+\end{proof}
+
+The averages $\ab_1,\dots,\ab_m$ depend on the two states. Only the lower bounds $\ab_i\ge B$ will be used, and no relation between different averages is needed. The proof differentiates $y$ and $w_i$, which are analytic in $x$. The eigenvalues enter only as continuous weights.
+
+\subsection{Common divisors on a time interval}\label{sec:coding}
+Given $(q,x)$ with $x\in\ball$, we color the points $\iota\in(1,2)^m$ as follows. Put $\mu_i=\iota_ia_{i-1}(q,x)$. If $(q,\mu,x)\in\cG$, the color of $\iota$ is the piece that contains $(q,\mu,x)$. Otherwise $\iota$ gets one extra color. This is a definable family of colorings, and \cref{lem:boxes} gives the finite list of boxes in \ref{st:piece}.
+
+Along the given solution every $\iota$ is colored by a piece once $s$ is large, by \ref{st:frame} and because $a_i\to\infty$ for $i\ge1$. At each such time one of the boxes in the list has a single color. For a fixed box and a fixed piece, the condition that every point of the box is colored by this piece is a definable condition on $(q,x)$. By \cref{prop:limits}\ref{it:la} it holds for all large $s$ or for no large $s$. There are finitely many boxes and pieces, so for some choice it holds for all large $s$. This is the choice in \ref{st:piece}.
+
+Write $\cI=\cI_1\times\dots\times\cI_m$. Fix $\iota_i\in\cI_i$ and $\vartheta>0$, depending only on $\cI$, such that
+\begin{equation}\label{eq:width}
+ \iota_ie^{\tau}\in\cI_i\qquad\text{for }\abs\tau\le\vartheta,\ 1\le i\le m .
+\end{equation}
+
+\begin{lemma}\label{lem:coding}
+Fix a class and an integer $s_1>s_0$, and put $T=s_1-s_0$. There is a set of at most $Ce^{\rho T}$ continuous curves $\mu\colon[s_0,s_1]\to(0,\infty)^m$, with $C$ independent of $s_1$, such that every solution in the class satisfies $\mu_i(s)/a_{i-1}(q,x(s))\in\cI_i$ for all $i$ and all $s\in[s_0,s_1]$ with at least one of these curves. The functions $\log\mu_i$ are piecewise linear with slopes of modulus at most $3$.
+\end{lemma}
+\begin{proof}
+For a solution in the class put $l_i(s)=\log a_{i-1}-\chi_{i-1}s$. By \ref{st:entry} this function has Lipschitz constant $\omega$ on $[s_0,\infty)$. Sample it at the times $s_0,\,s_0+\frac{\vartheta}{4\omega},\,s_0+\frac{2\vartheta}{4\omega},\dots$ up to the first one that is at least $s_1$. Round each sample to the nearest multiple of $\vartheta/4$ and let $l_i^{\pl}$ be the piecewise linear interpolation. Between two consecutive sampling times $l_i$ changes by at most $\vartheta/4$, and the rounding error is at most $\vartheta/8$. Hence $\abs{l_i^{\pl}-l_i}\le\frac38\vartheta$. Consecutive rounded values differ by at most $\vartheta/2$, so the slope of $l_i^{\pl}$ is at most $2\omega$ in modulus. Define $\mu_i$ by
+\[
+ \log\mu_i(s)=\log\iota_i+\chi_{i-1}s+l_i^{\pl}(s).
+\]
+Then $\log(\mu_i/a_{i-1})=\log\iota_i+l_i^{\pl}-l_i$, and \cref{eq:width} gives $\mu_i/a_{i-1}\in\cI_i$. The slopes of $\log\mu_i$ are at most $1+2\omega\le3$ in modulus.
+
+It remains to count the functions $l_i^{\pl}$. At $s_0$ the numbers $a_{i-1}$ lie in a fixed bounded interval $[1,C]$ for the whole class, so there are finitely many possible first values. Given one rounded value there are at most five possibilities for the next. The number of steps is at most $4\omega T/\vartheta+1$. The number of curves is therefore at most $C\,5^{m(4\omega T/\vartheta+1)}$, which is at most $Ce^{\rho T}$ by \ref{st:slopes}.
+\end{proof}
+
+The rounded curves need not be definable.
+
+\subsection{The cone}
+For the rest of this section fix a class, an integer $s_1>s_0$, a curve $\mu$ from \cref{lem:coding}, and two different solutions $x$ and $x^\sharp$ in the class for which this curve works. For every $s\in[s_0,s_1]$ the states $(q,\mu,x)$ and $(q,\mu,x^\sharp)$ lie in the piece recorded in \ref{st:piece}, and \cref{lem:pair} applies to them.
+
+Along a solution $(f_i)'=f_{i+1}$, so \cref{eq:coordinates} gives $y_i'=w_i-(\log\alpha_i)'y_i$ except at finitely many times. The factor $(\log\alpha_i)'$ is $0$ for $i=0$, and its modulus is at most $3m\le3n$ otherwise. Since $3n/B\le\frac12\varepsilon$, \cref{eq:w} yields
+\begin{equation}\label{eq:pair}
+ \bigabs{(\Delta y_i)'-\ab_iA_i\Delta y_i}\le\varepsilon\,\ab_i\,\abs{\Delta y}\qquad(0\le i\le m)
+\end{equation}
+with numbers $\ab_0=1$ and $\ab_i\ge B\ge1$ that depend on $s$. Only the inequality at each time will be used, so it does not matter how the $\ab_i$ depend on $s$.
+
+Let $P_i^+$ be the orthogonal projection of $\R^{n_i}$ onto the span of the eigenvectors of $A_i$ with positive eigenvalues, together with those of eigenvalue $0$ if $i=0$. Let $P_i^-=I-P_i^+$. By \ref{st:frame},
+\[
+ A_i\le-g\ \text{on }\im P_i^-,\qquad A_i\ge g\ \text{on }\im P_i^+\ (i\ge1),\qquad A_0\ge0\ \text{on }\im P_0^+ .
+\]
+The ranks of $P_0^+,\dots,P_m^+$ add up to $k_++k_0$. Put
+\[
+ p=\max_i\abs{P_i^+\Delta y_i},\qquad v_i=\abs{P_i^-\Delta y_i}\quad(0\le i\le m).
+\]
+We say that the pair lies in the cone at a given time if
+\begin{equation}\label{eq:cone}
+ v_i\le\kappa p\qquad(0\le i\le m).
+\end{equation}
+If $v_i\le2\kappa p$ for all $i$, then $\abs{\Delta y}^2\le(m+1)(1+4\kappa^2)p^2$, and since $\kappa\le\frac14$ we get
+\begin{equation}\label{eq:Cn}
+ \abs{\Delta y}\le C_n\,p .
+\end{equation}
+
+\begin{lemma}\label{lem:cone}
+If the pair lies in the cone \cref{eq:cone} at time $s_0$, then it lies in the cone at all times in $[s_0,s_1]$, and
+\begin{equation}\label{eq:expansion}
+ p(s_1)\ge e^{-\gamma T}p(s_0).
+\end{equation}
+\end{lemma}
+\begin{proof}
+In the cone $p>0$. Otherwise $\Delta y=0$, then $\Delta x=0$ by \cref{eq:inverse}, and the two solutions coincide.
+
+The functions $\abs{P_i^+\Delta y_i}$, $p$ and $v_i$ are Lipschitz on $[s_0,s_1]$. At almost every time they are differentiable, and $p'$ equals the derivative of $\abs{P_i^+\Delta y_i}$ for every $i$ at which the maximum is attained. Suppose that $p>0$ and $v_i\le2\kappa p$ for all $i$ at such a time. If the maximum is attained for $i\ge1$, then \cref{eq:pair,eq:Cn} give $p'\ge\ab_i(g-C_n\varepsilon)p\ge0$. If it is attained for $i=0$, then $p'\ge-C_n\varepsilon p$, because $\ab_0=1$ and $A_0\ge0$ on the image of $P_0^+$. In both cases
+\begin{equation}\label{eq:ppr}
+ p'\ge-C_n\varepsilon\,p .
+\end{equation}
+Similarly $v_i'\le\ab_i(-gv_i+C_n\varepsilon p)$ whenever $v_i>0$. If moreover $v_i\ge\frac12\kappa p$, then, since $\ab_i\ge1$,
+\[
+ (v_i-\kappa p)'\le\ab_i\,p\bigl(-\tfrac12g\kappa+(1+\kappa)C_n\varepsilon\bigr)<0,
+\]
+because $(1+\kappa)C_n\varepsilon\le\frac54\cdot\frac13g\kappa<\frac12g\kappa$.
+
+Suppose the pair leaves the cone. Let $s_2<s_1$ be the last time such that it is in the cone on $[s_0,s_2]$. On a short interval after $s_2$ we have $p>0$ and $v_i\le2\kappa p$ for all $i$. On this interval the indices with $v_i(s_2)<\kappa p(s_2)$ still satisfy $v_i<\kappa p$, and the indices with $v_i(s_2)=\kappa p(s_2)$ satisfy $v_i\ge\frac12\kappa p$. For the latter $v_i-\kappa p$ has negative derivative almost everywhere, so it stays nonpositive. The pair is then in the cone on a longer interval, which contradicts the choice of $s_2$. Hence \cref{eq:ppr} holds almost everywhere on $[s_0,s_1]$. Integration gives \cref{eq:expansion} because $C_n\varepsilon\le\gamma$.
+\end{proof}
+
+\subsection{The estimate at the horizon}
+\begin{lemma}\label{lem:horizon}
+There are an orthogonal projection $P^h$ of $\R^{n_0}$ of rank $k_0-\ell$ and a constant $C_2$, both depending only on the class, such that every pair as above that lies in the cone at $s_0$ satisfies
+\begin{equation}\label{eq:strip}
+ p(s_1)\le2\,\abs{P^h\Delta y_0(s_1)}+C_2e^{-\beta T}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+All quantities are taken at $s_1$. By \cref{lem:cone} the pair is in the cone at $s_1$, so \cref{eq:Cn} holds. Let $P^0$ be the orthogonal projection of $\R^{n_0}$ onto $\ker A_0$ and $P^>$ the one onto the span of the eigenvectors of $A_0$ with positive eigenvalues. Then $P_0^+=P^0+P^>$.
+
+We have $\alpha_i\ge1$ and $e^{-\beta s_1}\le e^{-\beta T}$. The bounds \cref{eq:terminal} for $x^{(i)}=f_i$ therefore give
+\[
+ \abs{\Delta y_i}\le2C_1e^{-\beta T}\quad(1\le i\le m),\qquad \abs{\Delta w_0}\le2C_1e^{-\beta T}.
+\]
+By \cref{eq:w} for $i=0$ we have $\abs{\Delta w_0-A_0\Delta y_0}\le\frac12\varepsilon\abs{\Delta y}$. Since $A_0\ge g$ on the image of $P^>$,
+\[
+ g\,\abs{P^>\Delta y_0}\le\abs{P^>\Delta w_0}+\tfrac12\varepsilon\abs{\Delta y}\le2C_1e^{-\beta T}+C_n\varepsilon\,p .
+\]
+These bounds, the definition of $p$, and \cref{eq:inverse} imply
+\begin{align}
+ p&\le\abs{P^0\Delta y_0}+Ce^{-\beta T}+\frac{C_n\varepsilon}{g}\,p,\label{eq:pbound}\\
+ \abs{\Delta x-U_0P^0\Delta y_0}&\le Ce^{-\beta T}+\Bigl(2C_n\eta+\frac{C_n\varepsilon}{g}+\kappa\Bigr)p.\label{eq:xbound}
+\end{align}
+By \ref{st:gap} we have $C_n\varepsilon/g\le\frac13\kappa\le\frac1{12}$. If $\ell=0$, put $P^h=P^0$. Then \cref{eq:strip} follows from \cref{eq:pbound}.
+
+Let $\ell\ge1$. The map $\Xi U_0\colon\ker A_0\to\R^\ell$ is onto, and its kernel has dimension $k_0-\ell$. Let $P^h$ be the orthogonal projection of $\R^{n_0}$ onto this kernel. Since the least singular value of the map is at least $\nu$,
+\begin{equation}\label{eq:nu}
+ \nu\,\abs{P^0\Delta y_0-P^h\Delta y_0}\le\abs{\Xi U_0P^0\Delta y_0}.
+\end{equation}
+The function $h$ vanishes at $x_*$, the ball $\ball$ is convex, and $\norm{Dh}\le\norm\Xi+\delta_h$ on $\ball$. Hence $\abs{h(x(s_1))}\le Ce^{-\beta T}$ by \cref{eq:terminal}, and the same holds for $x^\sharp$. Integrating $Dh$ over the segment between the two states and using $\norm{Dh-\Xi}\le\delta_h$ and $\abs{\Delta x}\le2\abs{\Delta y}\le2C_np$, we get
+\[
+ \abs{\Xi\Delta x}\le Ce^{-\beta T}+2C_n\delta_h\,p .
+\]
+Combine this with \cref{eq:xbound,eq:nu,eq:pbound}. The result is
+\[
+ p\le\abs{P^h\Delta y_0}+Ce^{-\beta T}+\biggl(\frac{C_n\varepsilon}g+\frac{2C_n\delta_h}\nu+\frac{2C_n\eta\norm\Xi}\nu+\frac{C_n\varepsilon\norm\Xi}{g\nu}+\frac{\kappa\norm\Xi}\nu\biggr)p .
+\]
+By \ref{st:endpoint}--\ref{st:region} the terms in the bracket are at most $\frac1{12},\frac18,\frac18,\frac1{24},\frac18$ in this order. Their sum is at most $\frac12$, and \cref{eq:strip} follows.
+\end{proof}
+
+The bound on $x'$ in \cref{eq:terminal} is needed here. A bound on the position alone would not control the directions in block $0$ in which $A_0$ is positive.
+
+\section{Proof of the comparison theorem}\label{sec:packing}
+
+Fix a class. For an integer $s_1>s_0$ let $T=s_1-s_0$ and
+\[
+ \varsigma_0=e^{-(\beta-\gamma)T},\qquad \varsigma_1=e^{-\beta T}.
+\]
+Let $\cY\subset\ball$ be the set of the points $x(s_0)$ for all solutions in the class. By \cref{lem:coding} it is a union of at most $Ce^{\rho T}$ subsets such that the solutions belonging to one subset share a curve $\mu$. Consider one of these subsets.
+
+The vectors $P_i^-y_i(s_0)$, $0\le i\le m$, have $n-k_+-k_0$ coordinates in total. They are bounded independently of $s_1$ and $\mu$, because $s_0$ is fixed, $\ball$ is bounded and $\alpha_i\ge1$. The vector $P^hy_0(s_1)=P^hU_0^\T x(s_1)$ is bounded as well and has $k_0-\ell$ coordinates. Divide the range of the first group of coordinates into cubes of side $\varsigma_0$ and the range of the second group into cubes of side $\varsigma_1$. This divides the subset into at most
+\[
+ C\,\varsigma_0^{-(n-k_+-k_0)}\,\varsigma_1^{-(k_0-\ell)}
+\]
+parts. We claim that each part has diameter at most $C\varsigma_0$.
+
+Take two solutions that belong to the same part. At $s_0$ we have $v_i\le\sqrt n\,\varsigma_0$ for all $i$. If $p(s_0)\le\sqrt n\,\varsigma_0/\kappa$, then $\abs{\Delta y(s_0)}\le C\varsigma_0$. Otherwise $v_i<\kappa p$ for all $i$ at $s_0$, so the pair starts in the cone. Then $\abs{P^h\Delta y_0(s_1)}\le\sqrt n\,\varsigma_1$, and \cref{lem:cone,lem:horizon} give
+\[
+ p(s_0)\le e^{\gamma T}p(s_1)\le e^{\gamma T}(2\sqrt n+C_2)\varsigma_1=(2\sqrt n+C_2)\varsigma_0 .
+\]
+So $\abs{\Delta y(s_0)}\le C\varsigma_0$ in this case too, and $\abs{\Delta x(s_0)}\le2\abs{\Delta y(s_0)}$ by \cref{eq:inverse}. This proves the claim.
+
+Thus $\cY$ is covered by at most $Ce^{\rho T}\varsigma_0^{-(n-k_+-k_0)}\varsigma_1^{-(k_0-\ell)}$ sets of diameter at most $C\varsigma_0$, with constants that do not depend on $s_1$. When $s_1$ increases by one, $\varsigma_0$ changes by a fixed factor. Letting $s_1\to\infty$ through the integers, we therefore find for the upper box dimension
+\begin{equation}\label{eq:box}
+ \dimB\cY\le n-k_+-k_0+\frac{(k_0-\ell)\beta+\rho}{\beta-\gamma}.
+\end{equation}
+
+Packing dimension is countably stable, and on bounded sets it is at most the upper box dimension \cite[Chapter~3]{falconer}. The map $x(0)\mapsto x(s_0)$ given by the flow is a diffeomorphism between open sets, and its inverse is Lipschitz on compact sets. So the initial points of the solutions in one class form a set whose packing dimension is at most the right side of \cref{eq:box}. Now fix $\beta$ and $k_0$. For each pair $(\gamma,\rho)$ the solutions in \cref{thm:compare} with these values of $\beta$ and $k_0$ are covered by countably many classes, so their initial points form a set with the same bound. Letting $\gamma$ and $\rho$ tend to $0$, we obtain
+\[
+ n-k_+-k_0+(k_0-\ell)=n-k_+-\ell .
+\]
+The union over the countably many values of $\beta$ and $k_0$ satisfies the same bound, and Hausdorff dimension is at most packing dimension. This proves \cref{thm:compare}.\qed
+
+\section{The network and its critical products}\label{sec:classification}
+
+\subsection{Existence and convergence}
+We prove \cref{thm:network}\ref{it:Aa}. If $X=0$ the loss is constant, so let $X\ne0$. Let $P_X$ be the orthogonal projection of $\R^{d_0}$ onto the column space of $X$. Then $W_1X=(W_1P_X)X$, the gradient of $F$ has no component in the part $W_1(I-P_X)$, and this part stays constant along the flow.
+
+Let $G_i=\nabla_{W_i}F$. From
+\[
+ G_i=(W_N\cdots W_{i+1})^\T(\Pi(W)X-Y)X^\T(W_{i-1}\cdots W_1)^\T
+\]
+we read off $G_iW_i^\T=W_{i+1}^\T G_{i+1}$ for $1\le i<N$. It follows that the matrices
+\begin{equation}\label{eq:invariants}
+ W_{i+1}^\T W_{i+1}-W_iW_i^\T\qquad(1\le i<N)
+\end{equation}
+are constant along the flow. These invariants are well known \cite{chitour,bah}. They remain constant if $W_1$ is replaced by $W_1P_X$, since $W_1(I-P_X)W_1^\T$ is constant.
+
+The loss decreases, so $\Pi(W)X$ stays bounded, and then $\Pi(W)P_X$ stays bounded. Suppose that the factors $W_1P_X,W_2,\dots,W_N$ were unbounded. Choose times at which the largest of their Frobenius norms tends to infinity, divide all factors by this norm, and pass to a convergent subsequence. In the limit one factor has norm $1$, the product is $0$, and by \cref{eq:invariants} consecutive factors satisfy $W_{i+1}^\T W_{i+1}=W_iW_i^\T$. Taking traces shows that all factors have norm $1$. The first one has a singular value $\sigma>0$. Its left singular vector is a right singular vector of the second factor for the same singular value, and so on through the chain. The product therefore maps some unit vector to a vector of length $\sigma^N$, which is a contradiction. So the factors are bounded and the solution exists for all $t\ge0$. A bounded trajectory of the gradient flow of a real analytic function converges to a critical point \cite{loja}.
+
+\subsection{Critical products}
+Let $r_X=\rank X\ge1$, and let $O_X$ be a matrix with $r_X$ orthonormal columns that span the row space of $X$. Put
+\begin{equation}\label{eq:reduced}
+ \Xt=XO_X,\qquad M=YO_X,\qquad \Wt_1=W_1\Xt,\qquad \Pii=\Pi(W)\Xt=W_N\cdots W_2\Wt_1 .
+\end{equation}
+The matrix $\Xt\in\R^{d_0\times r_X}$ has rank $r_X$ and $X=\Xt O_X^\T$. Since $(Y-MO_X^\T)O_X=0$, we have
+\begin{equation}\label{eq:reducedloss}
+ F(W)=\tfrac12\norm{\Pii-M}_F^2+\tfrac12\norm{Y-MO_X^\T}_F^2 .
+\end{equation}
+The linear map $W_1\mapsto\Wt_1$ is onto $\R^{d_1\times r_X}$. So $F$ depends on $W$ only through $(\Wt_1,W_2,\dots,W_N)$, and these can be varied freely. Let
+\[
+ r_M=\rank M=\rank(YX^\T),\qquad r_{\max}=\min(r_X,d_1,\dots,d_N).
+\]
+The matrices $\Pii$ that occur are exactly the $d_N\times r_X$ matrices of rank at most $r_{\max}$.
+
+\begin{lemma}\label{lem:critical}
+Let $W$ be a critical point of $F$ and let $r$ be the rank of $\Pii$ at $W$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item\label{it:ca} In suitable orthonormal bases of $\R^{d_N}$ and $\R^{r_X}$,
+\begin{equation}\label{eq:blocks}
+ \Pii=\mat{S&0\\0&0},\qquad M=\mat{S&0\\0&M_\perp},\qquad M_\perp=\mat{S_\perp&0\\0&0}
+\end{equation}
+with positive diagonal matrices $S=\diag(\sigma_1,\dots,\sigma_r)$ and $S_\perp=\diag(\sperp_1,\dots,\sperp_{r_M-r})$.
+\item\label{it:cb} If $D^2F(W)$ is positive semidefinite, then $\sperp_j\le\sigma_i$ for all $i$ and $j$.
+\item\label{it:cc} If $D^2F(W)$ is positive semidefinite and $W$ is not a global minimizer, then $r<\min(r_M,r_{\max})$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Varying the last factor changes $\Pii$ by $\hat K\Pii$ with an arbitrary square matrix $\hat K$, and varying $\Wt_1$ changes it by $\Pii\hat K$. At a critical point this gives $(\Pii-M)\Pii^\T=0$ and $\Pii^\T(\Pii-M)=0$. In singular bases of $\Pii$ these equations say that $M$ has the block $S$ and zero off-diagonal blocks. The remaining block of $M$ is brought to the form $M_\perp$ by orthogonal changes of the complementary bases.
+
+For \ref{it:cb} suppose $\sperp_j>\sigma_i$. Rotate the $i$th and the $(r+j)$th basis vectors by the angle $\tau$, simultaneously in $\R^{d_N}$ and in $\R^{r_X}$, by acting on the last factor and on $\Wt_1$. This changes the loss by $\sigma_i(\sigma_i-\sperp_j)\sin^2\tau$. The second derivative at $\tau=0$ is negative, so $D^2F(W)$ has a negative eigenvalue.
+
+In any case $r\le\min(r_M,r_{\max})$. If equality holds and the missed singular values are at most the fitted ones, then $\Pii$ is a best approximation of $M$ among matrices of rank at most $r_{\max}$ by the Eckart--Young theorem. Then $W$ is a global minimizer. This proves \ref{it:cc}.
+\end{proof}
+
+\section{A chart near a critical point}\label{sec:chart}
+
+\begin{lemma}\label{lem:chart}
+Let $W_c$ be a critical point of $F$ at which $\Pii$ has rank $r<\min(r_M,r_{\max})$ and $\sperp_j\le\sigma_i$ for all $i,j$ in \cref{eq:blocks}. Put $\db_0=r_X-r$ and $\db_i=d_i-r$ for $1\le i\le N$. Near $W_c$ there are real analytic coordinates $z=(\varphi,Z_1,\dots,Z_N,z_\pas)$ of $\cW$, with independent matrices $Z_i\in\R^{\db_i\times\db_{i-1}}$, in which
+\begin{equation}\label{eq:chart}
+ F=F(W_c)+\tfrac12\abs\varphi^2-\ip{M_\perp}{Q}+\tfrac12\norm Q_F^2,\qquad Q=Z_N\cdots Z_1 .
+\end{equation}
+At $W_c$ we have $\varphi=0$ and $Q=0$. The same holds at every critical point in the domain of the coordinates at which $\Pii$ has rank $r$.
+\end{lemma}
+The coordinates $z_\pas$ do not appear in \cref{eq:chart}. We call them passive.
+
+\begin{proof}
+Use the bases of \cref{eq:blocks} at $W_c$. They change $\Wt_1$ and $W_N$ by orthogonal matrices. The components of $W_1$ in the kernel of $W_1\mapsto\Wt_1$ are passive. Write $\Wt_i=W_i$ for $i\ge2$.
+
+If $r=0$, take $Z_i=\Wt_i$ for all $i$ and no $\varphi$. Then $Q=\Pii$ and $M_\perp=M$, and \cref{eq:chart} is \cref{eq:reducedloss}. Let $r\ge1$.
+
+\emph{Splitting off the fitted part.} Let $\Phi_0$ consist of the first $r$ columns of $I_{r_X}$ and $\Psi_0$ of the others. For $i\ge1$ put $\Phi_i=\Wt_i\cdots\Wt_1\Phi_0$. The first $r$ rows of $\Phi_N$ form the block $\Pii_{11}$, which equals $S$ at $W_c$. So near $W_c$ every $\Phi_i$ has rank $r$. Choose constant matrices $\Psi_i\in\R^{d_i\times\db_i}$ such that $\Gamma_i=[\Phi_i\ \Psi_i]$ is invertible near $W_c$, and let $\Psi_N$ consist of the last $\db_N$ columns of $I_{d_N}$. Since $\Wt_i\Phi_{i-1}=\Phi_i$, there are unique matrices $K_i\in\R^{r\times\db_{i-1}}$ and $Z_i\in\R^{\db_i\times\db_{i-1}}$ with
+\begin{equation}\label{eq:triangular}
+ \Wt_i=\Gamma_i\mat{I_r&K_i\\0&Z_i}\Gamma_{i-1}^{-1}\qquad(1\le i\le N),
+\end{equation}
+where $\Gamma_0=[\Phi_0\ \Psi_0]=I_{r_X}$. The entries of $\Phi_i,K_i,Z_i$ for $1\le i\le N$ are independent analytic coordinates. Multiplying the factors \cref{eq:triangular} gives
+\begin{equation}\label{eq:product}
+ \Pii=\mat{\Pii_{11}&\Pii_{12}\\ \Pii_{21}&\Pii_{21}\Pii_{11}^{-1}\Pii_{12}+Q},\qquad
+ \Pii_{12}=\Pii_{11}\Bigl(K_1+\sum_{i=2}^NK_iZ_{i-1}\cdots Z_1\Bigr),
+\end{equation}
+where $\Pii_{11}$ and $\Pii_{21}$ are the blocks of $\Phi_N$. Since $\Pii_{11}$ is invertible, we may use $\Pii_{12}$ as a coordinate in place of $K_1$. The entries of $\Phi_1,\dots,\Phi_{N-1}$ and $K_2,\dots,K_N$ are passive.
+
+\emph{The quadratic part.} Let $\varphi^\circ=(\Pii_{11}-S,\,\Pii_{12},\,\Pii_{21})$. By \cref{eq:reducedloss,eq:product} the loss is a constant plus
+\begin{equation}\label{eq:activeloss}
+ \cL(\varphi^\circ,Q)=\tfrac12\Bigl(\norm{\Pii_{11}-S}_F^2+\norm{\Pii_{12}}_F^2+\norm{\Pii_{21}}_F^2+\norm{\Pii_{21}\Pii_{11}^{-1}\Pii_{12}+Q-M_\perp}_F^2\Bigr).
+\end{equation}
+The derivative of $\cL$ in $\varphi^\circ$ vanishes at $\varphi^\circ=0$ for every $Q$. At $Q=0$ the quadratic part of $\cL$ in $\varphi^\circ$ is
+\begin{equation}\label{eq:cross}
+ \tfrac12\norm{\Pii_{11}-S}_F^2+\tfrac12\norm{\Pii_{12}}_F^2+\tfrac12\norm{\Pii_{21}}_F^2-\sum_{i=1}^r\sum_{j=1}^{r_M-r}\frac{\sperp_j}{\sigma_i}(\Pii_{21})_{ji}(\Pii_{12})_{ij}.
+\end{equation}
+Since $\sperp_j\le\sigma_i$, this form is nonnegative. Its kernel consists of the vectors with $(\Pii_{21})_{ji}=(\Pii_{12})_{ij}$ for the pairs $(i,j)$ with $\sperp_j=\sigma_i$ and all other entries $0$.
+
+\emph{Ties.} Let $\cT$ be the set of pairs $(i,j)$ with $\sperp_j=\sigma_i$. On the linear subspace given by $(\Pii_{21})_{ji}+(\Pii_{12})_{ij}=0$ for $(i,j)\in\cT$ the form \cref{eq:cross} is positive definite. We recover the lost dimensions by rotations. For angles $(\tau_{ij})_{(i,j)\in\cT}$ let $O_{\mathrm{out}}$ and $O_{\mathrm{in}}$ be the exponentials of $\sum_{\cT}\tau_{ij}(e_{r+j}e_i^\T-e_ie_{r+j}^\T)$ in $\R^{d_N}$ and $\R^{r_X}$, where $e_1,e_2,\dots$ are the standard basis vectors. They satisfy $O_{\mathrm{out}}MO_{\mathrm{in}}^\T=M$, so the substitution $\Wt_N\mapsto O_{\mathrm{out}}\Wt_N$, $\Wt_1\mapsto\Wt_1O_{\mathrm{in}}^\T$ preserves $F$. At $W_c$ the derivative of $O_{\mathrm{out}}\Pii O_{\mathrm{in}}^\T$ in $\tau_{ij}$ has the entry $\sigma_i$ in both of the positions $(\Pii_{21})_{ji}$ and $(\Pii_{12})_{ij}$ and is $0$ elsewhere. It changes the sum of these two entries by $2\sigma_i$ and leaves the other sums that define the subspace unchanged. By the inverse function theorem the points of the subspace together with the angles are analytic coordinates near $W_c$. The angles are passive.
+
+\emph{Normal form.} On the subspace write
+\[
+ \cL(\varphi^\circ,Q)-\cL(0,Q)=\tfrac12(\varphi^\circ)^\T\cM(\varphi^\circ,Q)\varphi^\circ,\qquad
+ \cM(\varphi^\circ,Q)=2\int_0^1(1-\tau)\,D^2_{\varphi^\circ}\cL(\tau\varphi^\circ,Q)\,\dd\tau .
+\]
+The matrix $\cM$ is analytic and is positive definite near $(0,0)$. Put $\varphi=\cM(\varphi^\circ,Q)^{1/2}\varphi^\circ$. For fixed $Q$ this is an analytic change of coordinates near $0$, and it does not change the $Z_i$. Since $\cL(0,Q)=\frac12\norm{Q-M_\perp}_F^2$, we obtain \cref{eq:chart}.
+
+At a critical point in the chart $\partial F/\partial\varphi=\varphi=0$. Then $\varphi^\circ=0$, and before the rotations $\Pii$ has the diagonal blocks $S$ and $Q$ and zero off-diagonal blocks. Rotations preserve the rank, so if $\Pii$ has rank $r$ then $Q=0$.
+\end{proof}
+
+\begin{remark}
+Suppose $r_M=\min(r_X,d_N)$. After transposing and reversing the chain if necessary, $M_\perp=[S_\perp\ 0]$. At a critical point with $Q=0$ the derivative of \cref{eq:chart} in the first $r_M-r$ columns $H$ of $Z_1=[H\ H_0]$ gives $(Z_N\cdots Z_2)^\T S_\perp=0$, so $Z_N\cdots Z_2=0$ there. The substitution
+\[
+ H\longmapsto HS_\perp-\tfrac12(HH^\T+H_0H_0^\T)(Z_N\cdots Z_2)^\T
+\]
+is then invertible near this point, and it turns the last two terms of \cref{eq:chart} into $-\tr(Z_N\cdots Z_2H)$. This function is linear in each matrix, hence harmonic, and a nonzero Hessian of it has a negative eigenvalue. When $r_M<\min(r_X,d_N)$ the square $\frac12\norm Q_F^2$ can contribute positive curvature, as in \cref{prop:sharp}\ref{it:sb}. We therefore keep it.
+\end{remark}
+
+\section{Proof of Theorem A}\label{sec:finish}
+
+\subsection{Setting}
+\Cref{thm:network}\ref{it:Aa} was proved in \cref{sec:classification}. For part \ref{it:Ab} we apply \cref{thm:compare} to the loss $F$ on $\cO=\cW$. The comparison has to be carried out in the original Euclidean coordinates of $\cW$, because there $J=-qD^2F$ is symmetric and so has real eigenvalues and a bounded orthonormal eigenframe, on which \cref{sec:jets} depends. In the coordinates of \cref{lem:chart} the linearized flow contains the inverse of the pulled-back metric and is in general not symmetric. We use the chart only to compute the Hessian and to find equations at the limit point.
+
+For each $r$ let $\cW_r$ be the set of critical points of $F$ that are not global minimizers, have a positive semidefinite Hessian and satisfy $\rank\Pii=r$. By \cref{lem:critical} each point of $\cW_r$ is the center of a chart as in \cref{lem:chart}. Countably many of these charts cover $\cW_r$. We fix one of them, with center $W_c$ and chart map $W=\psi(z)$. Let $H$ and $V$ consist of the first $r_M-r$ columns of $Z_1$ and the first $r_M-r$ rows of $Z_N$,
+\begin{equation}\label{eq:split}
+ Z_1=[H\ \ H_0],\qquad Z_N=\mat{V\\V_0},\qquad \Theta=Z_{N-1}\cdots Z_2 .
+\end{equation}
+For $N=2$ let $\Theta=I_{\db_1}$. Then $Q=Z_N\Theta Z_1$, and \cref{eq:chart} reads
+\begin{equation}\label{eq:residual}
+ F=F(W_c)+\tfrac12\abs\varphi^2-\ip{S_\perp}{V\Theta H}+\tfrac12\norm{Z_N\Theta Z_1}_F^2 .
+\end{equation}
+
+\subsection{The interior product at the limit}
+\begin{lemma}\label{lem:interior}
+Let $W_*\in\cW_r$ lie in the domain of the chart. Then $\varphi=0$, $Q=0$ and $\Theta=0$ at $W_*$. In particular $\cW_r$ is empty if $N=2$.
+\end{lemma}
+\begin{proof}
+The first two equations are part of \cref{lem:chart}. All matrices below are evaluated at $W_*$. The derivatives of \cref{eq:residual} in $V$ and in $H$ vanish and $Q=0$, so $\ip{S_\perp}{\hat V\Theta H}=0$ and $\ip{S_\perp}{V\Theta\hat H}=0$ for all $\hat V$ and $\hat H$. Since $S_\perp$ is invertible,
+\[
+ \Theta H=0,\qquad V\Theta=0 .
+\]
+The Hessian of $F$ in the coordinates $z$ is positive semidefinite at $W_*$, because the change of coordinates acts on it by congruence at a critical point. On a variation $\hat V$ of $V$ alone the quadratic form is $\norm{\hat V\Theta H_0}_F^2$. If $\hat V\Theta H_0=0$, it vanishes, and by semidefiniteness the mixed form of $\hat V$ with every variation $\hat H$ vanishes as well. The square in \cref{eq:residual} does not contribute to the mixed form, since $Q=0$ and the first variation of $Q$ in the direction $\hat V$ is $0$. So
+\[
+ \ip{S_\perp}{\hat V\Theta\hat H}=0\qquad\text{for all }\hat H ,
+\]
+which gives $\hat V\Theta=0$. Thus every row vector that annihilates $\Theta H_0$ annihilates $\Theta$, and $\im\Theta=\im(\Theta H_0)$. From $Q=0$ we have $V_0\Theta H_0=0$, hence $V_0\Theta=0$. Together with $V\Theta=0$ this gives $Z_N\Theta=0$. The first variation of $Q$ in every direction $\hat H$ is therefore $0$, and so is the quadratic form on $\hat H$. By semidefiniteness $\ip{S_\perp}{\hat V\Theta\hat H}=0$ for all $\hat V$ and $\hat H$, and $\Theta=0$.
+
+If $N=2$, then $\Theta$ is an identity matrix of size $\db_1=d_1-r\ge1$, which is a contradiction.
+\end{proof}
+
+\subsection{The Hessian along the trajectory}\label{sec:hessians}
+Let $W(t)$ be a trajectory whose limit $W_*$ is not a global minimizer. By \cref{prop:limits} the largest eigenvalue $\lambda=\lambda_1$ of $J$ has a limit in $[-\infty,\infty]$. In this subsection and the next we assume that this limit is not positive. Then $D^2F(W_*)$ is positive semidefinite, since a negative eigenvalue would give $\lambda\to+\infty$. So $W_*\in\cW_r$ for some $r$, and we take one of the countably many charts whose domain contains $W_*$. Let $z(t)$ be the trajectory in the chart, let $z_*$ be its limit, and put $\cK=D_z^2(F\circ\psi)$.
+
+By the chain rule $\cK$ is the sum of $D\psi^\T(D^2F)D\psi$ and a term of norm at most $C\abs{\nabla F}$. We have $qD^2F\ge-o(1)$ by assumption and $q\abs{\nabla F}\to0$ by \cref{prop:decay}. So there is a function $o_t\ge0$ with $o_t\to0$ and
+\begin{equation}\label{eq:almostpsd}
+ q\cK(z(t))+o_tI\ge0 .
+\end{equation}
+We call a block of coordinates \emph{neutral} if the corresponding diagonal block of $q\cK(z(t))$ tends to $0$. If a block is neutral, then $D\psi(z_*)$ maps each vector $\hat z$ of the block into the neutral subspace $\cN$. To see this, put $\xi(t)=D\psi(z(t))\hat z$. Then
+\[
+ \ip{\xi(t)}{qD^2F\,\xi(t)}=q\ip{\hat z}{\cK\hat z}+o(1)\longrightarrow0 .
+\]
+The negative part of $qD^2F$ tends to $0$. The eigenvalues of $qD^2F$ that do not tend to $0$ are bounded below by a positive constant for large $t$. So the components of $\xi(t)$ along the corresponding eigenvectors tend to $0$, and the limit $D\psi(z_*)\hat z$ lies in $\cN$. Since $D\psi(z_*)$ is invertible, a nonempty neutral block implies $\cN\ne0$, and then $\lambda\to0$.
+
+\begin{lemma}\label{lem:neutral}
+Under the assumptions above, $q\norm\Theta\to0$, the blocks $Z_1$ and $Z_N$ are neutral, and $\lambda\to0$.
+\end{lemma}
+\begin{proof}
+By \cref{lem:interior}, $\Theta\to0$ along the trajectory. The term $\ip{S_\perp}{V\Theta H}$ in \cref{eq:residual} is linear in $Z_1$ and in $Z_N$, so the diagonal blocks of $\cK$ for $Z_1$ and for $Z_N$ come only from the square and are $O(\norm\Theta^2)$. The mixed block for $V$ and $H$ is the bilinear form
+\[
+ -\ip{S_\perp}{\hat V\Theta\hat H}+O(\norm\Theta^2)\abs{\hat V}\abs{\hat H},
+\]
+since each contribution of the square contains $\Theta$ twice. Matrix units $\hat V$ and $\hat H$ that meet a positive diagonal entry of $S_\perp$ test every entry of $\Theta$. So the norm of this block is at least $c\norm\Theta-C\norm\Theta^2$. For a positive semidefinite matrix, the squared norm of an off-diagonal block is at most the product of the norms of the two diagonal blocks. Applying this to \cref{eq:almostpsd} we get
+\[
+ q\bigl(c\norm\Theta-C\norm\Theta^2\bigr)\le Cq\norm\Theta^2+o_t .
+\]
+Since $\Theta\to0$, this gives $q\norm\Theta\to0$. Then $q\norm\Theta^2\to0$, so $Z_1$ and $Z_N$ are neutral, and $\lambda\to0$.
+\end{proof}
+
+\subsection{Two equations at the limit}\label{sec:two}
+We keep the assumptions of \cref{sec:hessians}. By \cref{lem:interior} we have $N\ge3$. Define prefixes and suffixes of the residual chain by
+\begin{align*}
+ \cP_1&=H,&\cP_i&=Z_i\cdots Z_2H\quad(2\le i\le N-1),\\
+ \cS_N&=V,&\cS_j&=VZ_{N-1}\cdots Z_j\quad(2\le j\le N-1),
+\end{align*}
+and put $\Theta_j=Z_{N-1}\cdots Z_{j+1}$ for $1\le j\le N-1$, where $\Theta_{N-1}$ is the identity. Then $\Theta_1=\Theta$, $\cP_{N-1}=\Theta H$ and $\cS_2=V\Theta$. A star denotes the value at $z_*$. Since $\Theta^*=0$, there is a first index $i$ with $\cP_i^*=0$ and a last index $j$ with $\cS_j^*=0$. They satisfy $1\le i\le N-1$ and $2\le j\le N$.
+
+\begin{lemma}\label{lem:two}
+The blocks $Z_1,\dots,Z_i$ and $Z_j,\dots,Z_N$ are neutral, and $i<j$. There are an entry $h_1$ of $\cP_i$ and an entry $h_2$ of $\cS_j$, regarded as functions on $\cW$ by means of $\psi^{-1}$, that vanish at $W_*$ and whose differentials at $W_*$ are linearly independent on $\cN$.
+\end{lemma}
+\begin{proof}
+\emph{Prefixes.} Let $2\le i'\le i$. The diagonal block of $\cK$ for $Z_{i'}$ comes only from the square and is $O(\norm{\Theta_{i'}}^2)$. The mixed block for $V$ and $Z_{i'}$ is the bilinear form
+\[
+ -\ip{S_\perp}{\hat V\Theta_{i'}\hat Z_{i'}\cP_{i'-1}}+O(\norm\Theta\norm{\Theta_{i'}})\abs{\hat V}\abs{\hat Z_{i'}}.
+\]
+In the contribution of the square either $Q=O(\norm\Theta)$ is multiplied by a second variation of size $O(\norm{\Theta_{i'}})$, or a first variation of size $O(\norm\Theta)$ is multiplied by one of size $O(\norm{\Theta_{i'}})$. By the choice of $i$ we have $\cP_{i'-1}^*\ne0$. Fix a nonzero entry of $\cP_{i'-1}^*$, in row $j_3$ and column $j_4$. At a given time choose an entry of $\Theta_{i'}$ of largest modulus, in row $j_1$ and column $j_2$. The matrix units with $\hat V_{j_4j_1}=1$ and $(\hat Z_{i'})_{j_2j_3}=1$ give the value
+\[
+ \ip{S_\perp}{\hat V\Theta_{i'}\hat Z_{i'}\cP_{i'-1}}=\sperp_{j_4}(\Theta_{i'})_{j_1j_2}(\cP_{i'-1})_{j_3j_4}.
+\]
+So the norm of the mixed block is at least $c\norm{\Theta_{i'}}-C\norm\Theta\norm{\Theta_{i'}}$ for large $t$. By \cref{eq:almostpsd},
+\[
+ q\bigl(c\norm{\Theta_{i'}}-C\norm\Theta\norm{\Theta_{i'}}\bigr)\le\bigl(Cq\norm\Theta^2+o_t\bigr)^{1/2}\bigl(Cq\norm{\Theta_{i'}}^2+o_t\bigr)^{1/2}.
+\]
+The first factor on the right tends to $0$ by \cref{lem:neutral}. The second is at most $C\sqrt q\,\norm{\Theta_{i'}}+\sqrt{o_t}$. Since $q\ge1$, the term with $\sqrt q\,\norm{\Theta_{i'}}$ can be absorbed into the left side for large $t$, and we obtain $q\norm{\Theta_{i'}}\to0$. Hence the block $Z_{i'}$ is neutral, and $\Theta_{i'}^*=0$. The case $i'=i=N-1$ is impossible because $\Theta_{N-1}$ is an identity matrix. So $i\le N-2$ if $i\ge2$.
+
+\emph{Suffixes.} The function \cref{eq:residual} keeps its form if the chain is transposed and reversed. This exchanges $H$ with $V^\T$ and $\cP_{i'}$ with $\cS_{N+1-i'}^\T$. The argument above therefore shows that $Z_j,\dots,Z_N$ are neutral.
+
+\emph{Order.} If $i=1$, then $i<2\le j$. If $i\ge2$, then $i+1\le N-1$ and $\cS_{i+1}^*=V^*\Theta_i^*=0$, so $j\ge i+1$.
+
+\emph{Independence.} If $i\ge2$, then $\cP_i=Z_i\cP_{i-1}$ with $\cP_{i-1}^*\ne0$, so some entry $h_1$ of $\cP_i$ has a nonzero derivative at $z_*$ in a direction $\hat Z_i$. If $i=1$, let $h_1$ be an entry of $H$, which is part of $Z_1$. In the same way some entry $h_2$ of $\cS_j$ has a nonzero derivative in a direction in the block $Z_j$. The function $h_1$ depends only on $Z_1,\dots,Z_i$ and $h_2$ only on $Z_j,\dots,Z_N$, and $i<j$. So the differentials of $h_1$ and $h_2$ are linearly independent on the span of these two directions. Both directions belong to neutral blocks, and $D\psi(z_*)$ maps them into $\cN$.
+\end{proof}
+
+\subsection{Conclusion}
+\begin{proof}[Proof of \cref{thm:network}\ref{it:Ab}]
+Let $\cH$ consist of all entries of $\cP_1,\dots,\cP_{N-1}$ and $\cS_2,\dots,\cS_N$, composed with $\psi^{-1}$, for all charts in the countable covers of the sets $\cW_r$. This is a countable family of analytic functions on open subsets of $\cW$.
+
+Consider the initial tuples whose limit is not a global minimizer. If $\lim\lambda>0$, then $k_+\ge1$, and \cref{thm:compare} with $\ell=0$ gives packing dimension at most $n-1$. If $\lim\lambda\le0$, then $k_+=0$. In this case $\lambda\to0$ by \cref{lem:neutral}, and \cref{lem:two} provides two functions in $\cH$ as required in \cref{thm:compare} with $\ell=2$. The packing dimension of these initial tuples is at most $n-2$. The assertion about the limit of $\lambda$ is contained in these two cases.
+\end{proof}
+
+\subsection{Both bounds are attained}\label{sec:sharp}
+\begin{proposition}\label{prop:sharp}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item\label{it:sa} Let $N\ge2$, let all widths be $1$ and let $X=Y=1$. The initial tuples whose limit is not a global minimizer contain a nonempty relatively open subset of a smooth hypersurface in $\cW$.
+\item\label{it:sb} Let $N\ge3$, $d_0=d_N=2$, $d_1=\dots=d_{N-1}=1$, $X=I_2$ and $Y=\diag(1,0)$. The initial tuples whose limit is not a global minimizer and for which $\lambda\to0$ contain a nonempty relatively open subset of a linear subspace of codimension $2$ in $\cW$. The corresponding trajectories are not stationary.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+\ref{it:sa} The factors are real numbers with product $\Pi$, and $\frac{\dd}{\dd t}W_i^2=2(1-\Pi)\Pi$ for every $i$. Choose initial values with $\Pi<0$, with $\abs{W_1}=\abs{W_2}>0$ and with $\abs{W_i}>\abs{W_1}$ for $i\ge3$. These tuples form a relatively open subset of the hypersurface $\abs{W_1}=\abs{W_2}$. As long as $\Pi<0$ all $W_i^2$ decrease at the same rate, so their differences are constant. Hence $\abs{W_1}=\abs{W_2}$ for all time, and the product of the numbers $\abs{W_i}$ with $i\ge3$ stays between two positive constants. Since $\Pi=-W_1^2\prod_{i\ge3}\abs{W_i}$, we get
+\[
+ \frac{\dd}{\dd t}\abs{W_1}=-(1-\Pi)\Bigl(\prod_{i\ge3}\abs{W_i}\Bigr)\abs{W_1}.
+\]
+The factor $1-\Pi$ lies between $1$ and its initial value. So $W_1$ and $W_2$ tend to $0$ exponentially without reaching $0$, and the other factors tend to nonzero limits. The limiting product is $0$ and the limiting loss is $\frac12$, while the minimum of $F$ is $0$.
+
+\ref{it:sb} Here $n=N+2$. Write $W_1=(H,H_0)$ and $W_N=(V,V_0)^\T$, and let $\Theta$ be the product of the numbers $W_2,\dots,W_{N-1}$. Then
+\[
+ F=\tfrac12-HV\Theta+\tfrac12(H^2+H_0^2)(V^2+V_0^2)\Theta^2 .
+\]
+The subspace $H=V=0$ is invariant under the flow. Let $x_1,\dots,x_N$ be the remaining coordinates $H_0,W_2,\dots,W_{N-1},V_0$ in this order. On the subspace $F=\frac12+\frac12\prod_ix_i^2$ and
+\[
+ \dot x_i=-x_i\prod_{j\ne i}x_j^2,\qquad \frac{\dd}{\dd t}x_i^2=-2\prod_jx_j^2 .
+\]
+Fix an index $i$ with $2\le i\le N-1$ and choose initial values with $0<\abs{x_i}<\abs{x_j}$ for all $j\ne i$. The differences $x_j^2-x_i^2$ are constant and positive. So $x_i\to0$ exponentially, and the other coordinates converge exponentially to nonzero limits. The limiting loss is $\frac12$, and the minimum of $F$ is $0$ because $Y$ has rank one. At the limit point $H$, $V$ and $\Theta$ vanish, so $HV\Theta$ vanishes to third order. The Hessian of $F$ there has the entry $\prod_{j\ne i}x_j^2>0$ in the diagonal position of $x_i$ and is $0$ otherwise. It is positive semidefinite with a kernel of dimension $n-1$. The trajectory converges exponentially, so $q\bigl(D^2F(W(t))-D^2F(W_*)\bigr)\to0$, and therefore $\lambda\to0$.
+\end{proof}
+
+By \cref{thm:network} the dimensions in \cref{prop:sharp} cannot be larger. So the bounds $n-1$ and $n-2$ are attained in these cases, for Hausdorff and for packing dimension. The proof of \cref{prop:sharp} does not use \cref{thm:compare}.
+
+\section{Gradient inequalities at critical points}\label{sec:rates}
+
+The next estimate is independent of the non-oscillation theorem. It extends to all critical points the exponents that Elhishi, Roux and d'Aspremont \cite{erda} found at small loss, and it uses their formula for the product of the partial gradients \cite[Lemma~2.3]{erda}. The constants are local.
+
+\begin{proposition}\label{prop:rates}
+Let $X\ne0$, let $W_c$ be a critical point of $F$, and let $r$ be the rank of $\Pii$ at $W_c$. There are $c>0$ and a neighborhood of $W_c$ on which
+\begin{equation}\label{eq:KL}
+ \abs{\nabla F(W)}\ge c\,\bigabs{F(W)-F(W_c)}^{\theta},\quad
+ \theta=\begin{cases}
+  \frac12&\text{if }r=r_{\max},\\[2pt]
+  1-\frac1N&\text{if }r<r_{\max}\text{ and }r_M=\min(r_X,d_N),\\[2pt]
+  1-\frac1{2N}&\text{if }r<r_{\max}\text{ and }r_M<\min(r_X,d_N).
+ \end{cases}
+\end{equation}
+Here $F(W_c)$ is the value of the loss at the chosen critical point $W_c$. It is not the global minimum of $F$ in general. For each critical product $\Pii$ there is a critical point $W_c$ with this product at which no smaller exponent is possible.
+\end{proposition}
+\begin{proof}
+A local change of coordinates changes the norm of the gradient by factors that are bounded above and below, so we may work in the coordinates of \cref{sec:chart}.
+
+\emph{Reduction to $Z_1,\dots,Z_N$.} The calculation up to \cref{eq:activeloss} is valid at every critical point, whether or not $\sperp_j\le\sigma_i$. The quadratic form \cref{eq:cross} has the eigenvalues $1\pm\sperp_j/\sigma_i$ on the pairs of entries $(\Pii_{21})_{ji},(\Pii_{12})_{ij}$ and the eigenvalue $1$ otherwise. On the subspace used for the ties it is invertible, possibly indefinite. Let $\abs{\nabla_zF}$ be the norm of the gradient in these coordinates. The derivative of $\cL$ in $\varphi^\circ$ vanishes at $\varphi^\circ=0$ and has an invertible derivative in $\varphi^\circ$ near $(0,0)$, so $\abs{\varphi^\circ}\le C\abs{\nabla_zF}$. Taylor's formula then gives
+\begin{equation}\label{eq:reduction}
+ \bigabs{\cL(\varphi^\circ,Q)-\cL(0,Q)}\le C\abs{\nabla_zF}^2,\qquad
+ \abs{\nabla_Z\cL(0,Q)}\le C\abs{\nabla_zF}.
+\end{equation}
+If $r=r_{\max}$, some $\db_i$ is $0$ and $Q$ vanishes identically. This proves the first case.
+
+Let $r<r_{\max}$, and let $F_\perp(Z)=\cL(0,Q)=\frac12\norm{Q-M_\perp}_F^2$. By \cref{eq:reduction}, $\abs{F(W)-F(W_c)}$ is at most $C\abs{\nabla_zF}^2+\abs{F_\perp-\frac12\norm{M_\perp}_F^2}$, and the gradient of $F_\perp$ is at most $C\abs{\nabla_zF}$. Since $1/\theta\le2$, it suffices to prove the inequality for $F_\perp$ near $Q=0$ with bounded $Z_i$. Put
+\[
+ \cR=Q-M_\perp,\qquad \cA=Q^\T\cR,\qquad G_i^\perp=\nabla_{Z_i}F_\perp,\qquad G_{\max}=\max_i\norm{G_i^\perp}.
+\]
+We may assume $\norm Q\le1$ and $G_{\max}\le1$. From $G_i^\perp=(Z_N\cdots Z_{i+1})^\T\cR(Z_{i-1}\cdots Z_1)^\T$ we obtain
+\[
+ \cA=Z_1^\T G_1^\perp,\qquad \cR Q^\T=G_N^\perp Z_N^\T,\qquad G_N^\perp\cdots G_1^\perp=\cR\cA^{N-1},
+\]
+and therefore
+\begin{equation}\label{eq:productG}
+\begin{gathered}
+ \norm\cA+\norm{\cR Q^\T}\le CG_{\max},\qquad \norm{\cR\cA^{N-1}}\le G_{\max}^N,\\
+ F_\perp-\tfrac12\norm{M_\perp}_F^2=\tr\cA-\tfrac12\norm Q_F^2 .
+\end{gathered}
+\end{equation}
+The eigenvalues of $\cA$ have modulus at most $\norm{\cA^j}^{1/j}$, so $\abs{\tr\cA}\le n\norm{\cA^j}^{1/j}$ for every $j\ge1$.
+
+\emph{The case $r_M=\min(r_X,d_N)$.} Here $M_\perp$ has full rank. Transposing and reversing the chain if necessary, we may assume that it has full column rank. Then $\cR$ has a uniformly bounded left inverse for small $Q$. By \cref{eq:productG}, $\norm Q\le CG_{\max}$ and $\norm{\cA^{N-1}}\le CG_{\max}^N$. The trace bound with $j=N-1$ gives $\abs{\tr\cA}\le CG_{\max}^{N/(N-1)}$. Since $N/(N-1)\le2$, the last line of \cref{eq:productG} is at most $CG_{\max}^{N/(N-1)}$ in absolute value. This is the second case.
+
+\emph{The case $r_M<\min(r_X,d_N)$.} We show
+\begin{equation}\label{eq:resrate}
+ \norm Q^{2N-1}\le CG_{\max}^N .
+\end{equation}
+If $M_\perp=0$, then $\cR\cA^{N-1}=Q(Q^\T Q)^{N-1}$ has norm $\norm Q^{2N-1}$, and \cref{eq:productG} suffices. Otherwise write $Q$ in blocks $Q_{11},Q_{12},Q_{21},Q_{22}$ as $M_\perp$ in \cref{eq:blocks}. Put $\varpi=\norm Q^{2-1/N}$. We may assume that $\norm Q$ is positive and small and that $G_{\max}<\varpi$, since otherwise \cref{eq:resrate} holds. By \cref{eq:productG},
+\[
+ \norm{M_\perp^\T Q}+\norm{QM_\perp^\T}\le C(G_{\max}+\norm Q^2)\le C\varpi .
+\]
+So the blocks of $Q$ other than $Q_{22}$ are $O(\varpi)$, and $\norm{Q_{22}}=\norm Q+O(\varpi)$. Moreover
+\[
+ \cA=O(\varpi),\qquad \cA_{12}=O(\varpi\norm Q),\qquad \cA_{22}=Q_{22}^\T Q_{22}+O(\varpi^2).
+\]
+Expand $(\cA^j)_{12}$ and $(\cA^j)_{22}-\cA_{22}^j$ in blocks. Every term contains the factor $\cA_{12}$, so both are $O(\norm Q\,\varpi^j)$. For $j=N-1$ the lower right block of $\cR\cA^j$ is
+\[
+ Q_{22}(Q_{22}^\T Q_{22})^j+O\bigl(\norm Q\,\varpi^{j+1}+\norm Q^2\varpi^j+\norm Q^{2j-1}\varpi^2\bigr).
+\]
+The last error term comes from replacing $\cA_{22}^j$ by $(Q_{22}^\T Q_{22})^j$, where both matrices $\cA_{22}$ and $Q_{22}^\T Q_{22}$ are $O(\norm Q^2)$. In terms of $\norm Q$ the three errors have the exponents $2N$, $2N-1+\frac1N$ and $2N+1-\frac2N$, which are all larger than $2N-1$. The main term has norm $\norm{Q_{22}}^{2N-1}$, which is at least $\frac12\norm Q^{2N-1}$ for small $Q$. Now \cref{eq:productG} gives \cref{eq:resrate}.
+
+Since $\cA^N=Q^\T\cR\cA^{N-1}$, we have $\norm{\cA^N}\le\norm Q\,G_{\max}^N$. The trace bound with $j=N$ and \cref{eq:resrate} give
+\[
+ \abs{\tr\cA}\le n\norm Q^{1/N}G_{\max}\le CG_{\max}^{2N/(2N-1)} .
+\]
+By \cref{eq:resrate}, $\norm Q_F^2$ satisfies the same bound. This is the third case.
+
+\emph{Optimality.} Given a critical product, use the bases of \cref{eq:blocks}, put $S^{1/N}$ in the upper left $r\times r$ block of each $\Wt_i$ and $0$ elsewhere. This is a critical point with the given product. If $r=r_{\max}$, then $r\ge1$, and changing the first diagonal entry of $\Wt_1$ by $\tau$ gives an excess loss of order $\tau^2$ and a gradient of order $\tau$. Let $r<r_{\max}$. If $r_M=\min(r_X,d_N)$, there is a missed singular value $\sperp_j$. Join the corresponding input and output directions through an unused unit in each hidden layer by $N$ weights of modulus $\tau$ whose product is negative. The excess loss is $\sperp_j\tau^N+\frac12\tau^{2N}$, and the gradient in the coordinates $(\Wt_1,W_2,\dots,W_N)$ has norm $\sqrt N(\sperp_j+\tau^N)\tau^{N-1}$. If $r_M<\min(r_X,d_N)$, join an input direction in $\ker M$ to an output direction in $\ker M^\T$ in the same way. The excess loss is $\frac12\tau^{2N}$ and the gradient has norm $\sqrt N\tau^{2N-1}$. In each case an exponent smaller than $\theta$ in \cref{eq:KL} would fail as $\tau\to0$.
+\end{proof}
+
+Integrating \cref{eq:KL} as in the proof of \cref{prop:decay} gives rates of convergence. If $r_M\ge r_{\max}$, global minimizers have $r=r_{\max}$, and every trajectory that converges to a global minimizer does so exponentially. If $r_M<r_{\max}$, every such trajectory satisfies $F(W(t))-\min F=O(t^{-N/(N-1)})$, and its distance to the limit is $O(t^{-1/(2N-2)})$. The constants depend on the trajectory. These rates do not bound the time that a trajectory spends near saddles.
+
+\section{Balanced initialization}\label{sec:balanced}
+
+A tuple is balanced if $W_{i+1}^\T W_{i+1}=W_iW_i^\T$ for $1\le i<N$. By \cref{eq:invariants} the flow preserves this property. Balanced tuples form a null set in $\cW$, so \cref{thm:network} gives no information about them. Part (c) of Conjecture~41 in \cite{bah} concerns the flow of the product $\Pi(W(t))$ for balanced tuples, and part (b) concerns starts that satisfy a sign condition. We show that both fail as stated, and we use balanced tuples in both cases. The reason is the sign of a determinant.
+
+\begin{lemma}[{\cite[Lemma~6]{razin}}]\label{lem:sign}
+Let $d_0=\dots=d_N$ and let $W(0)$ be balanced with $\det\Pi(W(0))\ne0$. Then $\det\Pi(W(t))$ has the same sign for all $t\ge0$.
+\end{lemma}
+\begin{proof}
+Suppose that $\Pi(W(t_1))$ is singular. By balance all factors have the same singular values at $t_1$, so they are all singular. Since $W_2^\T W_2=W_1W_1^\T$, there is a unit vector $\mathbf v$ with $W_1^\T\mathbf v=0$ and $W_2\mathbf v=0$ at $t_1$. By the formula for $G_i$ in \cref{sec:classification}, $G_1^\T\mathbf v$ is a matrix times $W_2\mathbf v$, and $G_2\mathbf v$ is a matrix times $W_1^\T\mathbf v$. So $(W_1^\T\mathbf v,W_2\mathbf v)$ solves a linear homogeneous differential equation with continuous coefficients. It vanishes at $t_1$ and hence at $t=0$, and $\Pi(W(0))$ is singular, contrary to the assumption.
+\end{proof}
+
+\subsection{Conjecture 41(b)}
+This part concerns the case $X=Y$. Let $r=\min_id_i$, let $\mathbf u_1,\mathbf u_2,\dots$ be orthonormal eigenvectors of $XX^\T$ for its eigenvalues in decreasing order, and suppose that the $r$th eigenvalue is larger than the next one. The conjecture states that $\Pi(W(t))\to\sum_{i\le r}\mathbf u_i\mathbf u_i^\T$ whenever $\Pi(W(0))$ has rank $r$ on the span of $\mathbf u_1,\dots,\mathbf u_r$ and $\ip{\mathbf u_i}{\Pi(W(0))\mathbf u_i}>0$ for $i\le r$.
+
+\begin{example}\label{ex:first}
+Let $X=Y=\diag(3,2,1)$, $N=2$, $d_1=2$ and
+\[
+ W_1=\mat{2&2&0\\1&-1&0},\qquad W_2=\mat{2&-1\\2&1\\0&0},\qquad W_2W_1=\mat{3&5&0\\5&3&0\\0&0&0}.
+\]
+We have $W_1W_1^\T=W_2^\T W_2=\diag(8,2)$, so the tuple is balanced. The eigenvalues of $XX^\T$ are $9$, $4$, $1$, the first two columns of the product are independent, and its first two diagonal entries are positive. The last column of $W_1$ and the last row of $W_2$ stay $0$ along the flow. The remaining $2\times2$ blocks follow a balanced flow of the type in \cref{lem:sign}, and their product has determinant $-16$ at $t=0$. So the product cannot converge to $\diag(1,1,0)$.
+
+The same happens for every $N\ge3$. Insert $N-2$ further factors $\diag(\sqrt8,\sqrt2)$ between $W_1$ and $W_2$. The upper left block of the product then has the eigenvalues $(\sqrt8)^N$ and $-(\sqrt2)^N$, and its two diagonal entries are equal and positive.
+\end{example}
+
+\begin{example}\label{ex:explicit}
+Let $X=Y=\diag(2,2,1)$, $N=2$, $d_1=2$, and use the coordinate vectors as eigenvectors. The eigenvalues of $XX^\T$ are $4$, $4$, $1$. Put
+\[
+ \mathbf v_1=\tfrac15(3,4,0)^\T,\qquad \mathbf v_2=\tfrac15(4,-3,0)^\T,\qquad \varrho(t)=(5e^{8t}-1)^{-1/2}.
+\]
+Let $W_1(t)$ have the rows $\mathbf v_1^\T$ and $\varrho\,\mathbf v_2^\T$, and let $W_2(t)$ have the columns $\mathbf v_1$ and $-\varrho\,\mathbf v_2$. This is a balanced solution of the gradient flow, because $\dot\varrho=-4\varrho(1+\varrho^2)$. The product is $\mathbf v_1\mathbf v_1^\T-\varrho^2\mathbf v_2\mathbf v_2^\T$. At $t=0$ its upper left $2\times2$ block has determinant $-\frac14$ and positive diagonal entries. Its first diagonal entry is at most $\frac9{25}$ for all $t$, so the product does not converge to $\diag(1,1,0)$.
+\end{example}
+
+\subsection{Conjecture 41(c)}
+For balanced tuples the product $\Pi(W(t))$ follows a Riemannian gradient flow on the manifold of matrices of rank $r=\rank\Pi(W(0))$ \cite[Theorem~18]{bah}. Suppose that $r\le\rank(YX^\T)$. Part (c) states that for almost every initial product in this manifold the limit still has rank $r$.
+
+Let all widths be $r$ and let $X=Y=I_r$. The manifold of $r\times r$ matrices of rank $r$ is the group of invertible matrices, and each of its elements has a balanced factorization. To see this, distribute the $N$th roots of the singular values over the factors and put the orthogonal matrices at the two ends. Suppose that $\det\Pi(W(0))<0$. The factors converge to a critical point by \cref{thm:network}\ref{it:Aa}. If the limit of the product were invertible, all factors would be invertible in the limit, and the critical point equation would force the product to be $I_r$. This is impossible, since the determinant stays negative by \cref{lem:sign}. So the limit has rank less than $r$ for every initial product with negative determinant. These products form a nonempty open set, and part (c) fails.
+
+For $N=2$ and $r=1$ the product $x$ satisfies $\dot x=2\abs x(1-x)$. For $x(0)<0$ the solution is
+\[
+ x(t)=-\frac1{(1-1/x(0))\,e^{2t}-1}.
+\]
+It is negative for all $t\ge0$ and tends to $0$.
+
+The determinant argument uses $d_0=d_N=r$. It says nothing about manifolds of matrices of smaller rank.
+
+\section{Formal verification and use of AI}\label{sec:lean}
+
+\subsection{What has been checked}
+The following statements have been verified with the proof assistant Lean 4 and its library Mathlib, both at version 4.37.0. The proofs use only the three standard axioms of Lean.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item \Cref{thm:network}, both parts, for packing and for Hausdorff dimension.
+\item \Cref{cor:conjectures}. The two conjectures are stated in the wording of the cited arXiv versions.
+\item \Cref{thm:compare} for polynomials $F$, without further assumptions. For real analytic $F$ it is verified under one explicit hypothesis, the classical fact that the globally subanalytic sets form a polynomially bounded o-minimal structure. \Cref{thm:network} does not use this case.
+\item \Cref{prop:sharp}: both dimension bounds are attained.
+\item The gradient inequality of \cref{sec:rates} with all three exponents, but not the optimality of the exponents.
+\item The counterexample to Conjecture 41(b) in \cref{ex:explicit}, and the scalar case $N=2$, $r=1$ of the counterexample to Conjecture 41(c), for every negative initial value.
+\end{enumerate}
+The non-oscillation theorem of Do, Jentzen and Kuckuck is not assumed. Its Lean proof \cite{djk}, release v1.0.0, is a dependency and is compiled together with ours.
+
+The formal proof of \cref{thm:network} follows \cref{sec:comp,sec:geometry,sec:jets,sec:pairs,sec:packing} closely. For the last step it uses the original coordinates in place of the chart of \cref{sec:chart}, so the argument of \cref{sec:finish} as written has not been checked line by line. The normal form and the chart are verified separately. The other examples in \cref{sec:balanced} and the convergence rates in \cref{sec:rates} have not been formalized. The file \texttt{FIDELITY.md} in the repository compares each numbered statement with its Lean version and lists all differences.
+
+A short file, \texttt{DeepLinearChallenge.lean}, states the main results using Mathlib only. Readers who want to know what has been proved need to read that file and not the proofs. Lean's comparator tool checks that the library proves exactly these statements.
+
+\subsection{How this paper was made}
+AI systems did most of the research and writing. An OpenAI model (GPT-6.3 Astra) found the proof and wrote the first version of the text. Anthropic models (Claude) revised it, wrote the formal proof and prepared this release. The author directed the work and takes responsibility for it. No human expert has reviewed the paper. The formal verification covers the statements listed above. It does not cover the exposition, the comparison with earlier work or the parts named as unverified.
+
+The source, the Lean files and instructions for checking them are at \url{https://github.com/frostlinex/deep-linear-global-convergence}.
+
+\begin{thebibliography}{99}
+
+\bibitem{agrawal}
+S. Agrawal,
+\emph{Saddle-to-saddle training of deep linear networks can stop twice at the same rank},
+Zenodo, 24 December 2026, \href{https://doi.org/10.5281/zenodo.25602336}{doi:10.5281/zenodo.25602336}.
+
+\bibitem{ahw}
+E. M. Achour, U. L. Hryniewicz and M. Westdickenberg,
+\emph{Avoidance of non-strict saddle points by blow-up},
+preprint, \arxiv{2511.23268v2}, 2025.
+
+\bibitem{landscape}
+E. M. Achour, F. Malgouyres and S. Gerchinovitz,
+\emph{The loss landscape of deep linear neural networks: a second-order analysis},
+J. Mach. Learn. Res. \textbf{25} (2024), no.~242, 1--76.
+
+\bibitem{bah}
+B. Bah, H. Rauhut, U. Terstiege and M. Westdickenberg,
+\emph{Learning deep linear neural networks: Riemannian gradient flows and convergence to global minimizers},
+Inf. Inference \textbf{11} (2022), no.~1, 307--353, \arxiv{1910.05505v5}.
+
+\bibitem{chitour}
+Y. Chitour, Z. Liao and R. Couillet,
+\emph{A geometric approach of gradient descent algorithms in linear neural networks},
+Math. Control Relat. Fields \textbf{13} (2023), no.~3, 918--945, \arxiv{1811.03568v3}.
+
+\bibitem{ding}
+Y. Ding,
+\emph{Non-oscillation of real analytic gradient trajectories},
+preprint, \arxiv{2612.21513v1}, 14 December 2026.
+
+\bibitem{djk}
+T. Do, A. Jentzen and B. Kuckuck,
+\emph{Non-oscillation of gradient trajectories for definable potentials},
+preprint, \arxiv{2612.33902v1}, 21 December 2026. Lean formalization: \url{https://github.com/formalmaths/gradient-nonoscillation}, release v1.0.0.
+
+\bibitem{dries}
+L. van den Dries and C. Miller,
+\emph{Geometric categories and o-minimal structures},
+Duke Math. J. \textbf{84} (1996), no.~2, 497--540.
+
+\bibitem{erda}
+A. Elhishi, C. Roux and A. d'Aspremont,
+\emph{Sharp worst-case Kurdyka--\L ojasiewicz exponents for deep matrix factorization},
+preprint, \arxiv{2612.01289v1}, 2026.
+
+\bibitem{falconer}
+K. Falconer,
+\emph{Fractal geometry: mathematical foundations and applications},
+2nd ed., Wiley, 2003.
+
+\bibitem{grandjean}
+V. Grandjean,
+\emph{On Hessian limit directions along gradient trajectories},
+Canad. J. Math. \textbf{65} (2013), no.~4, 808--822, \arxiv{1103.0729}.
+
+\bibitem{josz}
+C. Josz and W. Ouyang,
+\emph{Computing Kurdyka--\L ojasiewicz exponents via composition and symmetry},
+preprint, \arxiv{2602.22553v2}, 2026.
+
+\bibitem{kmp}
+K. Kurdyka, T. Mostowski and A. Parusi\'nski,
+\emph{Proof of the gradient conjecture of R. Thom},
+Ann. of Math. (2) \textbf{152} (2000), no.~3, 763--792.
+
+\bibitem{kp}
+K. Kurdyka and A. Parusi\'nski,
+\emph{Quasi-convex decomposition in o-minimal structures. Application to the gradient conjecture},
+Singularity Theory and Its Applications, Adv. Stud. Pure Math., vol.~43, Math. Soc. Japan, Tokyo, 2006, pp.~137--177.
+
+\bibitem{leeone}
+J. D. Lee, I. Panageas, G. Piliouras, M. Simchowitz, M. I. Jordan and B. Recht,
+\emph{First-order methods almost always avoid strict saddle points},
+Math. Program. \textbf{176} (2019), no.~1--2, 311--337.
+
+\bibitem{leetwo}
+J. D. Lee, M. Simchowitz, M. I. Jordan and B. Recht,
+\emph{Gradient descent only converges to minimizers},
+29th Annual Conference on Learning Theory, Proc. Mach. Learn. Res., vol.~49, 2016, pp.~1246--1257.
+
+\bibitem{loja}
+S. \L ojasiewicz,
+\emph{Sur les trajectoires du gradient d'une fonction analytique},
+Seminari di Geometria 1982--1983, Univ. Stud. Bologna, Bologna, 1984, pp.~115--117.
+
+\bibitem{nrt}
+G. M. Nguegnang, H. Rauhut and U. Terstiege,
+\emph{Convergence of gradient descent for learning linear neural networks},
+Adv. Contin. Discrete Models \textbf{2024}, Paper No.~23, \arxiv{2108.02040}.
+
+\bibitem{razin}
+N. Razin and N. Cohen,
+\emph{Implicit regularization in deep learning may not be explainable by norms},
+Advances in Neural Information Processing Systems 33, 2020, \arxiv{2005.06398v2}.
+
+\bibitem{senge}
+S. Senge,
+\emph{Deep linear networks: assuming a non-oscillation theorem, gradient flow converges to a global minimizer from almost every start, for every depth, all widths and all data},
+LAIF project, 28 December 2026, \href{https://github.com/ssenge/LAIF/tree/4f540a52ffbd476b1f330ec7071d5fab67cf7fc8/laif/linear-networks-general-widths}{github.com/ssenge/LAIF, commit 4f540a52}.
+
+\bibitem{shmalo}
+Y. Shmalo,
+\emph{Almost-sure recovery in depth-three matrix factorization of size two},
+Zenodo, 13 December 2026, \href{https://doi.org/10.5281/zenodo.25159377}{doi:10.5281/zenodo.25159377}.
+
+\bibitem{shmalotwo}
+Y. Shmalo,
+\emph{Avoiding degenerate saddles of the homogeneous cost of deep linear networks},
+Zenodo, 16 November 2026, \href{https://doi.org/10.5281/zenodo.24272919}{doi:10.5281/zenodo.24272919}.
+
+\bibitem{valette}
+G. Valette,
+\emph{On subanalytic geometry},
+preprint, \arxiv{2507.23622}, 2025.
+
+\bibitem{wendin}
+J. Wendin and C. Altafini,
+\emph{Gradient flow equations for deep linear neural networks: a survey from a network perspective},
+SIAM Rev. \textbf{68} (2026), no.~2, 293--345.
+
+\end{thebibliography}
+
+\end{document}

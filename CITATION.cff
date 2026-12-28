@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: "Almost-everywhere global convergence of deep linear gradient flow with arbitrary data"
+message: "If you use this result or its Lean proof, please cite it as below."
+type: software
+authors:
+  - given-names: Luqman
+    family-names: Osman
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/frostlinex/deep-linear-global-convergence"
+keywords:
+  - deep linear networks
+  - gradient flow
+  - global convergence
+  - formal verification
+  - Lean
