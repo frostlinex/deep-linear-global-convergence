@@ -31,7 +31,7 @@ On 28 December 2026 Sebastian Senge posted [a written proof](https://github.com/
 | Counterexample to Conjecture 41(c) | Scalar case verified, the rest on paper only |
 | Convergence rates in Section 10 | Paper only |
 
-[FIDELITY.md](lean/FIDELITY.md) compares every numbered statement of the paper with its Lean version and lists all differences. The proof uses the [non-oscillation theorem of Do, Jentzen and Kuckuck](https://github.com/formalmaths/gradient-nonoscillation). Their Lean proof is a dependency and is compiled with ours.
+[FIDELITY.md](lean/FIDELITY.md) compares every numbered statement of the paper with its Lean version and lists all differences. The proof uses the [non-oscillation theorem of Do, Jentzen and Kuckuck](https://github.com/formalmaths/gradient-nonoscillation). An unmodified copy of their Lean library is included and compiled with ours.
 
 No human expert has reviewed this work.
 
@@ -52,6 +52,7 @@ The script downloads Mathlib in compiled form, builds the other libraries from s
 | [paper/](paper/) | The paper and its LaTeX source |
 | [lean/DeepLinearChallenge.lean](lean/DeepLinearChallenge.lean) | The main statements, using Mathlib only |
 | [lean/LinearFlow/](lean/LinearFlow/) | The proofs |
+| [lean/DefinableGradient/](lean/DefinableGradient/) | The library of Do, Jentzen and Kuckuck, unmodified |
 | [lean/formalization.yaml](lean/formalization.yaml) | Sources, scope and how the formalization was made |
 
 ## Use of AI
@@ -60,4 +61,4 @@ AI systems did most of the research and writing. An OpenAI model (GPT-6.3 Astra)
 
 ## License
 
-[MIT](LICENSE). The text of the paper is also available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The library of Do, Jentzen and Kuckuck is downloaded separately and has its own license (Apache 2.0).
+[MIT](LICENSE). The text of the paper is also available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The folder [lean/DefinableGradient](lean/DefinableGradient/) is an unmodified copy of the library of Do, Jentzen and Kuckuck and keeps its own license (Apache 2.0).

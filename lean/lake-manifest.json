@@ -3,18 +3,6 @@
  "packagesDir": ".lake/packages",
  "packages": [
   {
-   "url": "https://github.com/formalmaths/gradient-nonoscillation",
-   "type": "git",
-   "subDir": "lean",
-   "scope": "",
-   "rev": "7a9d5eca50f300fa493810a57a457d095fc567a4",
-   "name": "DefinableGradient",
-   "manifestFile": "lake-manifest.json",
-   "inputRev": "7a9d5eca50f300fa493810a57a457d095fc567a4",
-   "inherited": false,
-   "configFile": "lakefile.toml"
-  },
-  {
    "url": "https://github.com/leanprover-community/mathlib4",
    "type": "git",
    "subDir": null,

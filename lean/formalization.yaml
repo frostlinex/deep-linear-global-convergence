@@ -12,8 +12,8 @@ project:
     says that for N > 2 and X X^T of full rank almost every start converges to a global minimizer (conjecture_41a). The
     overfitting conjecture of Chitour, Liao and Couillet says the same for a rectangular diagonal target and X = I
     (overfitting_conjecture). "Almost every" refers to Lebesgue measure on the space of all entries. No rank, size or genericity
-    assumption is used. The proof depends on the non-oscillation theorem of Do, Jentzen and Kuckuck, whose Lean proof is a
-    dependency, so no published theorem is a hypothesis. The library also proves that both dimension bounds are attained, a
+    assumption is used. The proof depends on the non-oscillation theorem of Do, Jentzen and Kuckuck, whose Lean proof is
+    included, so no published theorem is a hypothesis. The library also proves that both dimension bounds are attained, a
     comparison theorem for gradient flows of polynomials, and counterexamples to Conjecture 41(b) and to the scalar case of
     Conjecture 41(c). These further results are not among the compared statements.
   authors: [Luqman Osman]
@@ -54,7 +54,7 @@ sources:
   location: https://arxiv.org/abs/2612.33902v1
   relationship: other
   note: >-
-    Theorem 1.1 is used in the proof. It is not a hypothesis, because the authors' Lean proof is a dependency.
+    Theorem 1.1 is used in the proof. It is not a hypothesis, because the authors' Lean proof is included and compiled.
 - title: >-
     Deep linear networks: assuming a non-oscillation theorem, gradient flow converges to a global minimizer from almost every
     start, for every depth, all widths and all data
@@ -69,7 +69,8 @@ related_formalizations:
 - id: https://github.com/formalmaths/gradient-nonoscillation/tree/v1.0.0/lean
   relationship: builds-on
   note: >-
-    The Lean library of Do, Jentzen and Kuckuck, pinned at release v1.0.0. It supplies the non-oscillation theorem, o-minimal
+    The Lean library of Do, Jentzen and Kuckuck, release v1.0.0. An unmodified copy is in the folder DefinableGradient, under
+    its own license (Apache 2.0). It is their work and not ours. It supplies the non-oscillation theorem, o-minimal
     structures and definability.
 prover:
   name: Lean
@@ -77,8 +78,6 @@ prover:
 dependencies:
 - name: mathlib
   version: v4.37.0
-- name: DefinableGradient
-  version: v1.0.0
 status:
   scope: >-
     Compared: Theorem A and Corollary 1.1 of the paper, and packPre0_empty, a lemma that the definition of packing measure needs.
