@@ -2,7 +2,7 @@
 
 **Train a deep linear network with squared loss by gradient flow. For any data, any depth and any widths, almost every starting point leads to a global minimum.** This repository contains a paper with a proof and a complete verification of the main theorem in Lean 4.
 
-[Read the paper (PDF)](paper/linear-flow.pdf) · [Read the formal statement](lean/DeepLinearChallenge.lean)
+[Read the paper (PDF)](paper/linear-flow.pdf) · [Read the formal statement](lean/DeepLinearChallenge.lean) · [Zenodo record, DOI 10.5281/zenodo.25726362](https://doi.org/10.5281/zenodo.25726362)
 
 ## Results
 

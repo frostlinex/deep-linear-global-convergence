@@ -6,6 +6,8 @@ authors:
   - given-names: Luqman
     family-names: Osman
 version: "1.0.0"
+date-released: "2026-12-28"
+doi: "10.5281/zenodo.25726362"
 license: MIT
 repository-code: "https://github.com/frostlinex/deep-linear-global-convergence"
 keywords:
